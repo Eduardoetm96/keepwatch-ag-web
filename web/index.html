@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="es" data-lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeepWatch Ag · prototipo</title>
+<meta name="claude:search" content="Prototype website for a grain bin monitoring service for Midwest farms, with corn prices by state (Nebraska first), in Spanish and English, laid out for phones first. Visitors read the service plans, build a price quote, try a sample dashboard of bin temperatures with alerts, work out what their stored corn is worth, and fill in a visit request. Green and corn-gold farm look with a drawing of grain bins and a phone alert.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column first; tab bar at the bottom on phones, links in the header from 900px. */
+:root{color-scheme:light;
+--bg:#F4F0E6;--ink:#1C2620;--muted:#56625B;--card:#FFFFFF;--line:#DCD5C5;--soft:#EAE4D6;
+--field:#23402F;--onfield:#F2EEE3;--onfield2:#CFC9B9;--corn:#E2A626;--cornink:#2A1E05;
+--hot:#C63D24;--ok:#2F7A4A;--cold:#3E6E8E;--worth:#23402F;
+--display:Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--head:56px;--tabs:62px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+--bg:#121815;--ink:#ECE8DE;--muted:#A9B2AC;--card:#1B231E;--line:#2E3933;--soft:#18201B;
+--field:#16291E;--hot:#F0694F;--ok:#6CC48D;--cold:#7FB2D3;--worth:#E2A626}}
+:root[data-theme="dark"]{color-scheme:dark;
+--bg:#121815;--ink:#ECE8DE;--muted:#A9B2AC;--card:#1B231E;--line:#2E3933;--soft:#18201B;
+--field:#16291E;--hot:#F0694F;--ok:#6CC48D;--cold:#7FB2D3;--worth:#E2A626}
+
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--head) + 8px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip;padding-bottom:var(--tabs)}
+html[data-lang=es] [lang=en]:not(html),html[data-lang=en] [lang=es]:not(html){display:none!important}
+[hidden]{display:none!important}
+h1,h2,h3,h4{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(31px,8.4vw,52px);font-weight:800}
+h2{font-size:clamp(26px,6.4vw,40px);font-weight:800;margin-bottom:8px}
+h3{font-size:19px;font-weight:700}
+p{margin:0 0 12px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+a,button,label,summary{-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
+svg{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;text-align:center;text-decoration:none;line-height:1.25}
+.btn:active{transform:scale(.98)}
+.btn.main{background:var(--corn);border-color:var(--corn);color:var(--cornink)}
+.tiny{font-size:13px;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.sample{display:inline-block;font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:2px 8px}
+
+/* header and navigation */
+header{position:sticky;top:0;z-index:20;background:var(--field);color:var(--onfield)}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:var(--head)}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:800;font-size:19px;margin-right:auto;white-space:nowrap}
+.lang{display:flex;border:1px solid rgba(255,255,255,.35);border-radius:999px;overflow:hidden;flex:none}
+.lang button{border:0;background:none;color:var(--onfield);min-width:48px;min-height:40px;font-weight:600;font-size:14px}
+.lang button[aria-pressed=true]{background:var(--corn);color:var(--cornink)}
+.top-links{display:none}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;height:var(--tabs);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--muted);font-size:12px;font-weight:600;border-top:3px solid transparent}
+.tabs a[aria-current=true]{color:var(--ink);border-top-color:var(--corn)}
+.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.typing{padding-bottom:0}
+body.typing .tabs,body.typing .float{display:none}
+@media (min-width:900px){
+  :root{--head:64px;--tabs:0px}
+  .wrap{padding:0 24px}
+  .tabs{display:none}
+  .top-links{display:flex;gap:2px}
+  .top-links a{color:var(--onfield);text-decoration:none;padding:10px 12px;font-size:15px;border-radius:8px}
+  .top-links a:hover,.top-links a[aria-current=true]{color:var(--corn)}
+}
+
+/* hero */
+.hero{background:var(--field);color:var(--onfield);padding:24px 0 28px}
+.hero .wrap{display:grid;gap:20px}
+.lead{font-size:17px;color:#DCD6C6;max-width:34em;margin:12px 0 0}
+.cta{display:grid;gap:10px;margin-top:18px}
+.hero .btn:not(.main){background:transparent;color:var(--onfield);border-color:rgba(255,255,255,.4)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.facts b{display:block;font-family:var(--display);font-size:clamp(19px,5.4vw,26px);color:var(--corn);line-height:1.2}
+.facts span{display:block;font-size:13px;line-height:1.35;color:var(--onfield2)}
+.art{width:100%;height:auto;max-width:620px;justify-self:center}
+.art text{font:600 13px var(--body);fill:#F2EEE3}
+@media (max-width:599px){.art .lbl{display:none}}
+@media (min-width:600px){.cta{display:flex;flex-wrap:wrap}}
+@media (min-width:900px){.hero{padding:40px 0 48px}.hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:32px}}
+@media (prefers-reduced-motion:no-preference){.pulse{animation:p 1.8s ease-in-out infinite}@keyframes p{50%{opacity:.35}}}
+
+section{padding:36px 0}
+section.alt{background:var(--soft)}
+.intro{max-width:46em;color:var(--muted);margin-bottom:18px}
+@media (min-width:900px){section{padding:56px 0}}
+
+/* segmented controls */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;background:var(--soft);border:1px solid var(--line);border-radius:14px}
+.alt .seg{background:var(--bg)}
+.seg button{min-height:44px;border:0;border-radius:10px;background:transparent;font-size:14px;font-weight:600;color:var(--muted);padding:6px 4px;line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--field);color:var(--onfield)}
+
+/* plans */
+.tiers{display:grid;gap:14px;margin-top:12px}
+.tier{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.tier.pick{border-color:var(--corn);box-shadow:inset 0 0 0 2px var(--corn)}
+.price{font-family:var(--display);font-size:34px;font-weight:800;line-height:1.1}
+.tier ul{margin:0;padding-left:18px;font-size:15px}
+.tier li{margin:4px 0}
+.tier .btn{margin-top:auto}
+.tag{align-self:flex-start;font-size:13px;font-weight:600;background:var(--corn);color:var(--cornink);border-radius:6px;padding:2px 8px}
+@media (max-width:759px){.tier:not(.view){display:none}}
+@media (min-width:760px){#tierTabs{display:none}.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1040px){.tiers{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* extra services */
+.extras{display:grid;gap:12px;align-items:start}
+.extra{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.extra summary{list-style:none;cursor:pointer;padding:16px 48px 16px 18px;position:relative;min-height:64px}
+.extra summary::-webkit-details-marker{display:none}
+.extra summary::after{content:"+";position:absolute;right:18px;top:50%;transform:translateY(-50%);font:700 24px/1 var(--display);color:var(--corn)}
+.extra[open] summary::after{content:"−"}
+.extra .p{display:block;font-weight:600;font-size:15px;margin-top:4px;color:var(--muted)}
+.extra .body{padding:0 18px 16px;font-size:15px}
+.extra.corn{background:var(--field);color:var(--onfield);border-color:var(--field)}
+.extra.corn .p,.extra.corn .tiny{color:var(--onfield2)}
+.extra .body>:last-child{margin-bottom:0}
+.e{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin:0 2px}
+@media (min-width:900px){.extras{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* forms */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.two{display:grid;gap:18px;align-items:start}
+@media (min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}.panel{padding:22px}}
+.field{margin-top:16px}
+.field:first-child{margin-top:0}
+.lbl2,label.top,legend{display:block;font-weight:600;margin:0 0 6px;padding:0}
+fieldset{border:0;margin:16px 0 0;padding:0}
+input[type=number],input[type=text],input[type=tel],select,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink)}
+input[aria-invalid=true]{border-color:var(--hot);box-shadow:0 0 0 1px var(--hot)}
+textarea{min-height:96px;resize:vertical}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;max-width:260px}
+.step button{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:22px;font-weight:600;line-height:1;user-select:none;-webkit-user-select:none}
+.step button:active{background:var(--corn);color:var(--cornink)}
+.step input[type=number]{text-align:center;font-weight:700;font-size:20px;-moz-appearance:textfield;appearance:textfield}
+.step input::-webkit-inner-spin-button{-webkit-appearance:none}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chips label{position:relative;display:block;cursor:pointer}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips span.box{display:block;min-height:56px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);font-weight:700;line-height:1.3}
+.chips small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.chips input:checked+span.box{border-color:var(--corn);box-shadow:inset 0 0 0 2px var(--corn);background:color-mix(in srgb,var(--corn) 16%,var(--card))}
+.chips input:focus-visible+span.box{outline:3px solid var(--corn);outline-offset:2px}
+.check{display:flex;gap:12px;align-items:center;min-height:48px;margin-top:8px;font-weight:500;cursor:pointer}
+.check input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--corn)}
+.sub{margin:4px 0 8px;padding-left:36px;display:grid;gap:12px}
+
+/* quote result */
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.big div{background:var(--soft);border-radius:12px;padding:10px 8px;text-align:center}
+.big b{display:block;font-family:var(--display);font-size:clamp(18px,5.2vw,24px);line-height:1.25;overflow-wrap:anywhere}
+.big span{font-size:12px;color:var(--muted)}
+.big div.acc{background:var(--corn);color:var(--cornink)}
+.big div.acc span{color:var(--cornink)}
+.lines{width:100%;border-collapse:collapse;font-size:15px}
+.lines td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.lines td+td{text-align:right;white-space:nowrap;padding-left:10px;font-variant-numeric:tabular-nums}
+.lines tr.h td{font-weight:700;padding-top:14px;border-bottom:2px solid var(--ink)}
+.lines tr.tot td{font-weight:700}
+.full{width:100%;margin-top:8px}
+.float{position:fixed;left:8px;right:8px;bottom:calc(var(--tabs) + 8px);z-index:25;display:flex;align-items:center;gap:12px;background:var(--field);color:var(--onfield);border:1px solid var(--corn);border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.float div{margin-right:auto;line-height:1.3;font-size:13px;color:var(--onfield2)}
+.float b{display:block;font-family:var(--display);font-size:17px;color:var(--onfield)}
+.float .btn{min-height:40px;padding:6px 14px;flex:none}
+@media (min-width:860px){.float{display:none}}
+
+/* dashboard */
+.dash{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.dhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+#modes{margin-bottom:12px}
+.alert{display:flex;gap:12px;align-items:flex-start;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px;background:color-mix(in srgb,var(--hot) 14%,var(--card));border:1px solid var(--hot)}
+.alert.warn{background:color-mix(in srgb,var(--corn) 18%,var(--card));border-color:var(--corn)}
+.alert b{display:block}
+.alert svg{flex:none;width:24px;height:24px}
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.picks button{min-height:66px;border:1px solid var(--line);border-bottom:5px solid var(--c);border-radius:12px;background:var(--bg);padding:6px 2px;font-size:13px;line-height:1.3}
+.picks button b{display:block;font-size:17px}
+.picks button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
+.bins{display:grid;gap:12px}
+.bin{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+.bin.bad{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
+.bin.down{border-style:dashed}
+.bin h4{font-size:17px}
+.bin .st{font-size:13px;color:var(--muted);margin:2px 0 10px}
+.cable{display:grid;gap:6px}
+.cell{display:grid;grid-template-columns:3.4em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:13px}
+.cell i{display:block;height:12px;border-radius:6px}
+.cell b{text-align:right;font-variant-numeric:tabular-nums}
+.foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:12px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:5px;margin-right:6px}
+@media (max-width:759px){.bin:not(.view){display:none}}
+@media (min-width:760px){.picks{display:none}.bins{grid-template-columns:repeat(2,minmax(0,1fr))}.dash{padding:20px}#modes{max-width:520px}}
+@media (min-width:1040px){.bins{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* corn */
+.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.presets button{min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:13px;line-height:1.3;color:var(--muted);padding:6px}
+.presets button b{display:block;font-size:17px;color:var(--ink)}
+.presets button[aria-pressed=true]{border-color:var(--corn);box-shadow:inset 0 0 0 2px var(--corn)}
+.worth{font-family:var(--display);font-size:clamp(38px,11vw,54px);font-weight:800;color:var(--worth);line-height:1.1;margin:2px 0 6px;overflow-wrap:anywhere}
+.reg{display:grid;gap:12px;margin:14px 0;padding:0;list-style:none}
+.reg li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;font-size:15px}
+.reg b{font-variant-numeric:tabular-nums}
+.reg small{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.stpick{max-width:420px;margin:0 0 16px}
+#repLink{color:inherit}
+.reg .tr{grid-column:1/-1;height:8px;background:var(--soft);border-radius:4px;position:relative}
+.reg .tr i{position:absolute;top:0;bottom:0;background:var(--corn);border-radius:4px}
+
+/* visit */
+.done{border:1px solid var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card));border-radius:12px;padding:16px;margin-top:14px}
+.pair{display:grid;gap:16px;margin-top:16px}
+.pair:first-child{margin-top:0}
+.pair .field{margin:0}
+@media (min-width:560px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}}
+footer{background:var(--field);color:#DCD6C6;padding:28px 0;font-size:14px}
+footer b{color:var(--onfield)}
+footer .tiny{color:var(--onfield2);margin:0}
+#app ul,#app ol{padding-left:20px;margin:8px 0}
+#app li{margin:6px 0}
+#app .two .panel h3{margin-top:0}
+#app .btn.main{margin-top:16px}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 12 15 5l10 7v14H5z" fill="#E2A626"/><path d="M5 16h20M5 20h20M5 24h20" stroke="#23402F" stroke-width="1.6"/><circle cx="15" cy="11" r="2.2" fill="#23402F"/></svg>KeepWatch Ag</div>
+  <nav class="top-links" aria-label="Secciones">
+    <a href="#maiz"><span lang="es">Precio del maíz</span><span lang="en">Corn price</span></a>
+    <a href="#servicios"><span lang="es">Servicios</span><span lang="en">Services</span></a>
+    <a href="#cotizar"><span lang="es">Cotizar</span><span lang="en">Quote</span></a>
+    <a href="#panel"><span lang="es">Panel de prueba</span><span lang="en">Demo</span></a>
+    <a href="#app"><span lang="es">La app</span><span lang="en">The app</span></a>
+    <a href="#visita"><span lang="es">Pedir visita</span><span lang="en">Visit</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Idioma / Language">
+    <button type="button" data-l="es" aria-pressed="true" aria-label="Español">ES</button>
+    <button type="button" data-l="en" aria-pressed="false" aria-label="English">EN</button>
+  </div>
+</div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <div>
+    <h1><span lang="es">Sepa qué pasa dentro de sus silos, desde el celular</span><span lang="en">Know what's happening inside your grain bins, from your phone</span></h1>
+    <p class="lead"><span lang="es">Un cable con termómetros cuelga dentro del grano. Si algo se calienta o se echa a perder, le llega una alerta antes de que se note por fuera. Desde Nebraska para las granjas del Midwest, en español y en inglés.</span><span lang="en">A cable of temperature sensors hangs inside the grain. If anything heats up or starts to spoil, you get an alert before it shows on the outside. Based in Nebraska, serving Midwest farms, in English and Spanish.</span></p>
+    <div class="cta">
+      <a class="btn main" href="#cotizar"><span lang="es">Calcular mi precio</span><span lang="en">Price my farm</span></a>
+      <a class="btn" href="#panel"><span lang="es">Ver el panel de prueba</span><span lang="en">See the demo dashboard</span></a>
+      <a class="btn" href="#app"><span lang="es">Qué trae la app gratis</span><span lang="en">What the free app includes</span></a>
+    </div>
+    <div class="facts">
+      <div><b>−31 °F</b><span lang="es">frío que aguanta el equipo base</span><span lang="en">cold the base gear is rated for</span></div>
+      <div><b><span lang="es">Cada hora</span><span lang="en">Hourly</span></b><span lang="es">lecturas de cada silo</span><span lang="en">readings from every bin</span></div>
+      <div><b>4</b><span lang="es">paquetes de monitoreo</span><span lang="en">monitoring plans</span></div>
+    </div>
+  </div>
+  <svg class="art" id="art" viewBox="0 0 620 430" role="img" aria-labelledby="heroT">
+    <title id="heroT">Silos de grano con cable de termómetros, caja solar, antena de la granja y alerta en el celular</title>
+    <defs>
+      <pattern id="corr" width="8" height="10" patternUnits="userSpaceOnUse"><rect width="8" height="10" fill="#B9C2BF"/><rect width="4" height="10" fill="#A7B1AE"/></pattern>
+      <radialGradient id="glow"><stop offset="0" stop-color="#F0694F" stop-opacity=".9"/><stop offset="1" stop-color="#F0694F" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect x="0" y="370" width="620" height="60" fill="#1A3123"/>
+    <path d="M0 372h620" stroke="#E2A626" stroke-width="2" opacity=".5"/>
+    <rect x="40" y="190" width="120" height="180" fill="url(#corr)"/>
+    <path d="M36 190 100 140 164 190z" fill="#C9D0CD"/>
+    <rect x="200" y="150" width="140" height="220" fill="url(#corr)"/>
+    <rect x="214" y="150" width="112" height="220" fill="#24372C"/>
+    <path d="M214 214 Q270 196 326 214 V370 H214z" fill="#E2A626"/>
+    <g fill="#C79217" opacity=".5"><circle cx="232" cy="250" r="2"/><circle cx="300" cy="240" r="2"/><circle cx="252" cy="300" r="2"/><circle cx="310" cy="330" r="2"/><circle cx="236" cy="350" r="2"/><circle cx="288" cy="282" r="2"/></g>
+    <path d="M194 150 270 92 346 150z" fill="#C9D0CD"/>
+    <path d="M270 112V356" stroke="#1C2620" stroke-width="2.5"/>
+    <g fill="#1C2620"><circle cx="270" cy="160" r="4.5"/><circle cx="270" cy="188" r="4.5"/><circle cx="270" cy="216" r="4.5"/><circle cx="270" cy="244" r="4.5"/><circle cx="270" cy="300" r="4.5"/><circle cx="270" cy="328" r="4.5"/><circle cx="270" cy="354" r="4.5"/></g>
+    <circle cx="270" cy="272" r="22" fill="url(#glow)" class="pulse"/>
+    <circle cx="270" cy="272" r="6" fill="#F0694F"/>
+    <rect x="280" y="96" width="30" height="22" rx="3" fill="#ECE8DE"/>
+    <rect x="276" y="76" width="44" height="14" fill="#2D4C6B" transform="rotate(-18 298 83)"/>
+    <rect x="380" y="210" width="100" height="160" fill="url(#corr)"/>
+    <path d="M376 210 430 168 484 210z" fill="#C9D0CD"/>
+    <path d="M520 370V240" stroke="#ECE8DE" stroke-width="4"/>
+    <rect x="508" y="246" width="24" height="30" rx="3" fill="#ECE8DE"/>
+    <path d="M520 240V210" stroke="#ECE8DE" stroke-width="2"/>
+    <path d="M330 104 Q420 150 508 228" fill="none" stroke="#E2A626" stroke-width="2" stroke-dasharray="5 6"/>
+    <g transform="translate(450 30) scale(1.2)">
+      <rect width="120" height="150" rx="16" fill="#0F1613" stroke="#ECE8DE" stroke-width="2"/>
+      <rect x="10" y="14" width="100" height="122" rx="8" fill="#F4F0E6"/>
+      <rect x="14" y="22" width="92" height="46" rx="6" fill="#C63D24"/>
+      <text x="19" y="41" style="font-size:12.5px;font-weight:700;fill:#fff" lang="es">Silo 2: 74 °F</text>
+      <text x="19" y="41" style="font-size:12.5px;font-weight:700;fill:#fff" lang="en">Bin 2: 74 °F</text>
+      <text x="19" y="59" style="font-size:12px;fill:#fff" lang="es">subió 37 °F</text>
+      <text x="19" y="59" style="font-size:12px;fill:#fff" lang="en">up 37 °F</text>
+      <rect x="16" y="76" width="88" height="10" rx="5" fill="#C9D0CD"/><rect x="16" y="92" width="64" height="10" rx="5" fill="#C9D0CD"/><rect x="16" y="108" width="76" height="10" rx="5" fill="#C9D0CD"/>
+    </g>
+    <g class="lbl" fill="none" stroke="#ECE8DE" stroke-width="1">
+      <path d="M276 272H360V300H376"/><path d="M110 134Q190 150 262 178"/><path d="M280 66L292 92"/>
+    </g>
+    <g class="lbl">
+      <text x="352" y="322" lang="es">Punto caliente</text><text x="352" y="322" lang="en">Hot spot</text>
+      <text x="40" y="128" lang="es">Cable con termómetros</text><text x="40" y="128" lang="en">Sensor cable</text>
+      <text x="210" y="60" lang="es">Caja solar con Arduino</text><text x="210" y="60" lang="en">Solar Arduino box</text>
+      <text x="456" y="400" lang="es">Antena de la granja</text><text x="456" y="400" lang="en">Farm antenna</text>
+      <text x="476" y="232" lang="es">Alerta</text><text x="476" y="232" lang="en">Alert</text>
+    </g>
+  </svg>
+</div></div>
+
+<section id="maiz" class="alt"><div class="wrap">
+  <h2><span lang="es">El precio del maíz hoy</span><span lang="en">Today's corn price</span></h2>
+  <p class="intro"><span lang="es">Escoja su estado y vea los precios. Luego escriba sus bushels para saber cuánto vale su maíz.</span><span lang="en">Pick your state to see prices. Then enter your bushels to see what your corn is worth.</span></p>
+  <div class="field stpick">
+    <label class="top" for="cState"><span lang="es">Su estado</span><span lang="en">Your state</span></label>
+    <select id="cState"></select>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <span class="sample"><span lang="es">Lo mismo que ve en la app</span><span lang="en">The same figures the app shows</span></span>
+      <h3 style="margin-top:12px"><span lang="es">Precios del maíz en </span><span lang="en">Corn prices in </span><span data-state></span></h3>
+      <p id="repNone" hidden><span lang="es">El USDA no publica un reporte diario de precios para este estado, así que aquí no ponemos cifras. Escriba en la calculadora el precio de su elevador.</span><span lang="en">USDA doesn't publish a daily price report for this state, so we show no figures here. Type your elevator's price into the calculator.</span></p>
+      <div id="repHas">
+        <p class="tiny"><span lang="es">Maíz amarillo #2 en elevadores, </span><span lang="en">#2 yellow corn at elevators, </span><span data-date></span></p>
+        <ul class="reg num" id="reg"></ul>
+        <p style="font-size:15px"><span lang="es"><b>Qué es la base:</b> la diferencia, en centavos, entre el precio del elevador y el precio de futuros de <span data-month></span>. Una base de −40 quiere decir que el elevador paga 40 centavos menos.</span><span lang="en"><b>What basis means:</b> the gap, in cents, between the elevator price and the <span data-month></span> futures price. A basis of −40 means the elevator pays 40 cents less.</span></p>
+        <p class="tiny" style="margin:0"><span lang="es">Fuente: USDA AMS, reporte </span><span lang="en">Source: USDA AMS report </span><span id="repName"></span>, <span data-date></span>. <a id="repLink" target="_blank" rel="noopener" href="#maiz"><span lang="es">Ver el reporte</span><span lang="en">See the report</span></a>. <span lang="es">Son precios por región; confirme con su elevador antes de vender.</span><span lang="en">These are regional prices; check with your elevator before selling.</span></p>
+      </div>
+    </div>
+    <div class="panel">
+      <h3><span lang="es">¿Cuánto vale su maíz guardado hoy?</span><span lang="en">What is your stored corn worth today?</span></h3>
+      <div class="field">
+        <label class="top" for="cBu"><span lang="es">Bushels guardados</span><span lang="en">Bushels stored</span></label>
+        <input type="text" id="cBu" value="40,000" inputmode="numeric" autocomplete="off" enterkeyhint="done">
+      </div>
+      <div class="field">
+        <label class="top" for="cPrice"><span lang="es">Precio por bushel ($)</span><span lang="en">Price per bushel ($)</span></label>
+        <input type="text" id="cPrice" value="4.12" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+        <div class="presets num" id="presets"></div>
+      </div>
+      <div class="field" aria-live="polite">
+        <div class="tiny"><span lang="es">Su maíz vale</span><span lang="en">Your corn is worth</span></div>
+        <div class="worth num" id="cOut">$164,800</div>
+        <p id="cMore" style="margin:0"></p>
+      </div>
+      <p class="tiny" style="margin:12px 0 0"><span lang="es">Es un cálculo simple: bushels por precio. No resta encogimiento, secado ni fletes.</span><span lang="en">Simple math: bushels times price. It doesn't subtract shrink, drying or freight.</span></p>
+    </div>
+  </div>
+</div></section>
+
+<section id="servicios"><div class="wrap">
+  <h2><span lang="es">Cuatro paquetes de monitoreo</span><span lang="en">Four monitoring plans</span></h2>
+  <p class="intro"><span lang="es">Precios aproximados para una granja de 4 silos, sujetos a cambios a partir de la visita. Se paga la instalación una vez y luego una mensualidad. Use el cotizador para su número de silos. Se cuenta un cable por silo, y los cables solo se instalan con el silo vacío, de mayo a agosto.</span><span lang="en">Approximate prices for a 4-bin farm, subject to change after the visit. You pay for installation once, then a monthly fee. Use the quote builder for your number of bins. One cable per bin is counted, and cables only go into an empty bin, May to August.</span></p>
+  <div class="seg" id="tierTabs" role="group" aria-label="Paquete / Plan"></div>
+  <div class="tiers" id="tiers"></div>
+
+  <h2 style="margin-top:36px"><span lang="es">Ozono y precio del maíz</span><span lang="en">Ozone and corn prices</span></h2>
+  <p class="intro"><span lang="es">El ozono es un gas que mata los insectos adultos del grano y baja el moho sin dejar residuo. Los precios marcados <span class="e">E</span> son estimados.</span><span lang="en">Ozone is a gas that kills adult grain insects and reduces mold without leaving residue. Prices marked <span class="e">E</span> are estimates.</span></p>
+  <div class="extras">
+    <details class="extra">
+      <summary><h3><span lang="es">A. Sensor de ozono</span><span lang="en">A. Ozone sensor</span></h3>
+      <span class="p"><span lang="es">$1,250 por silo + $8 al mes</span><span lang="en">$1,250 per bin + $8/month</span></span></summary>
+      <div class="body">
+        <p><span lang="es">Dos sensores en el techo de cada silo. Uno confirma que el ozono llegó a todo el grano y el otro avisa cuándo el aire ya es seguro para acercarse.</span><span lang="en">Two sensors on each bin roof. One confirms the ozone reached all the grain, the other tells you when the air is safe to approach.</span></p>
+        <p class="tiny"><span lang="es">Se agrega a cualquier paquete. Cambio de sensores cada ~2 años: $750 por silo.</span><span lang="en">Adds to any plan. Sensor replacement about every 2 years: $750 per bin.</span></p>
+      </div>
+    </details>
+    <details class="extra">
+      <summary><h3><span lang="es">B. Servicio completo de ozono</span><span lang="en">B. Full ozone service</span></h3>
+      <span class="p"><span lang="es">Tratamiento desde $1,800 por silo <span class="e">E</span></span><span lang="en">Treatment from $1,800 per bin <span class="e">E</span></span></span></summary>
+      <div class="body">
+        <p><b>$1,800</b> <span class="e">E</span> <span lang="es">hasta 10,000 bushels</span><span lang="en">up to 10,000 bushels</span><br><b>$2,800</b> <span class="e">E</span> <span lang="es">de 10,001 a 20,000 bushels</span><span lang="en">10,001 to 20,000 bushels</span></p>
+        <p><span lang="es">Llevamos nuestro generador portátil, tratamos el silo de 7 a 9 días mientras lo vigilamos y nos llevamos el equipo.</span><span lang="en">We bring our portable generator, treat the bin for 7 to 9 days while we watch it, and take the equipment away.</span></p>
+        <p class="tiny"><span lang="es">O le vendemos e instalamos su propio generador, por cotización (ejemplo de 400 g/h: unos $46,300 E).</span><span lang="en">Or we sell and install your own generator, by quote (400 g/h example: about $46,300 E).</span></p>
+      </div>
+    </details>
+    <details class="extra corn">
+      <summary><h3><span lang="es">C. Precio del maíz</span><span lang="en">C. Corn prices</span></h3>
+      <span class="p"><span lang="es">Cuánto vale su grano hoy</span><span lang="en">What your grain is worth today</span></span></summary>
+      <div class="body">
+        <p><span lang="es">En la app: el valor de su grano con el precio del día, un aviso cuando el precio llega a su meta y, en Nebraska, a qué elevador le conviene llevarlo.</span><span lang="en">In the app: what your grain is worth at today's price, a notice when the price reaches your target and, in Nebraska, which elevator pays you more.</span></p>
+        <p class="tiny"><span lang="es">Gratis en la app.</span><span lang="en">Free in the app.</span></p>
+      </div>
+    </details>
+  </div>
+</div></section>
+
+<section id="cotizar" class="alt"><div class="wrap">
+  <h2><span lang="es">Calcule su precio</span><span lang="en">Build your quote</span></h2>
+  <p class="intro"><span lang="es">Cambie el número de silos y el paquete. El total se actualiza solo.</span><span lang="en">Change the number of bins and the plan. The total updates as you go.</span></p>
+  <div class="two">
+    <form class="panel" id="qform">
+      <div class="field">
+        <label class="top" for="qSilos"><span lang="es">¿Cuántos silos?</span><span lang="en">How many bins?</span></label>
+        <div class="step"><button type="button" data-for="qSilos" data-d="-1" aria-label="−1">−</button><input type="number" id="qSilos" min="1" max="30" value="4" inputmode="numeric"><button type="button" data-for="qSilos" data-d="1" aria-label="+1">+</button></div>
+      </div>
+      <fieldset><legend><span lang="es">Paquete (mensualidad por silo)</span><span lang="en">Plan (monthly fee per bin)</span></legend>
+        <div class="chips" id="qTiers"></div>
+      </fieldset>
+      <div class="field">
+        <label class="check" for="qOz"><input type="checkbox" id="qOz"><span><span lang="es">Agregar sensor de ozono</span><span lang="en">Add ozone sensor</span></span></label>
+        <div class="sub" id="qOzBox" hidden>
+          <div><label class="top" for="qOzN"><span lang="es">¿En cuántos silos?</span><span lang="en">On how many bins?</span></label>
+          <div class="step"><button type="button" data-for="qOzN" data-d="-1" aria-label="−1">−</button><input type="number" id="qOzN" min="1" max="30" value="4" inputmode="numeric"><button type="button" data-for="qOzN" data-d="1" aria-label="+1">+</button></div></div>
+        </div>
+        <label class="check" for="qB2"><input type="checkbox" id="qB2"><span><span lang="es">Tratamientos de ozono por silo</span><span lang="en">Per-bin ozone treatments</span></span></label>
+        <div class="sub" id="qB2Box" hidden>
+          <div><label class="top" for="qB2N"><span lang="es">Tratamientos al año</span><span lang="en">Treatments a year</span></label>
+          <div class="step"><button type="button" data-for="qB2N" data-d="-1" aria-label="−1">−</button><input type="number" id="qB2N" min="1" max="40" value="1" inputmode="numeric"><button type="button" data-for="qB2N" data-d="1" aria-label="+1">+</button></div></div>
+          <div><label class="top" for="qB2S"><span lang="es">Tamaño del silo</span><span lang="en">Bin size</span></label><select id="qB2S"></select></div>
+        </div>
+        <label class="check" for="qB1"><input type="checkbox" id="qB1"><span><span lang="es">Quiero cotizar mi propio generador de ozono</span><span lang="en">I want a quote on my own ozone generator</span></span></label>
+      </div>
+      <p class="tiny" style="margin:12px 0 0"><span lang="es">En Columbus, Nebraska, el equipo paga 7% de impuesto de venta, salvo lo exento con el Formulario 13; en otros lugares cambia. No está incluido aquí.</span><span lang="en">In Columbus, Nebraska, equipment carries 7% sales tax unless exempt with Form 13; it differs elsewhere. Not included here.</span></p>
+    </form>
+    <div class="panel" id="qResult">
+      <div class="big num" id="qTotals" aria-live="polite">
+        <div><b id="oInst">$3,100</b><span lang="es">instalación</span><span lang="en">installation</span></div>
+        <div><b id="oMo">$40</b><span lang="es">al mes</span><span lang="en">per month</span></div>
+        <div class="acc"><b id="oYear">$3,580</b><span lang="es">primer año</span><span lang="en">first year</span></div>
+      </div>
+      <table class="lines"><tbody id="oLines"></tbody></table>
+      <p class="tiny" id="oNote" style="margin-top:12px"></p>
+      <a class="btn main full" id="qVisit" href="#visita"><span lang="es">Pedir visita con esta cotización</span><span lang="en">Request a visit with this quote</span></a>
+    </div>
+  </div>
+</div></section>
+
+<section id="panel"><div class="wrap">
+  <h2><span lang="es">Así se ve su granja en la app</span><span lang="en">Your farm in the app</span></h2>
+  <p class="intro"><span lang="es">Panel de prueba del paquete Plus (con CO₂) y 4 silos. Cada barra es un termómetro del cable, de arriba hacia abajo. Toque un botón para ver una alerta.</span><span lang="en">Demo of the Plus plan (with CO₂) on 4 bins. Each bar is one sensor on the cable, top to bottom. Tap a button to see an alert.</span></p>
+  <div class="dash">
+    <div class="dhead">
+      <h3><span lang="es">Granja de muestra</span><span lang="en">Sample farm</span></h3>
+      <span class="sample"><span lang="es">Datos de muestra, no son reales</span><span lang="en">Sample data, not real</span></span>
+    </div>
+    <div class="seg" id="modes" role="group" aria-label="Simulación / Simulation">
+      <button type="button" data-mode="ok" aria-pressed="true"><span lang="es">Normal</span><span lang="en">Normal</span></button>
+      <button type="button" data-mode="hot" aria-pressed="false"><span lang="es">Punto caliente</span><span lang="en">Hot spot</span></button>
+      <button type="button" data-mode="down" aria-pressed="false"><span lang="es">Equipo caído</span><span lang="en">Device offline</span></button>
+    </div>
+    <div id="alert" role="status"></div>
+    <div class="picks num" id="picks"></div>
+    <div class="bins" id="bins"></div>
+    <div class="legend">
+      <span><i style="background:var(--cold)"></i><span lang="es">Frío, bien (menos de 50 °F)</span><span lang="en">Cold, fine (under 50 °F)</span></span>
+      <span><i style="background:var(--corn)"></i><span lang="es">Vigilar (50–69 °F)</span><span lang="en">Watch (50–69 °F)</span></span>
+      <span><i style="background:var(--hot)"></i><span lang="es">Alerta (70 °F o más, o subió 3 °F en un día o 5 °F en una semana)</span><span lang="en">Alert (70 °F or more, or up 3 °F in a day or 5 °F in a week)</span></span>
+    </div>
+    <p class="tiny" style="margin:10px 0 0" id="dWorth"></p>
+    <p class="tiny" style="margin:6px 0 0"><span lang="es">El sistema avisa; no garantiza el grano.</span><span lang="en">The system warns you; it does not guarantee your grain.</span></p>
+  </div>
+</div></section>
+
+<section id="app"><div class="wrap">
+  <h2><span lang="es">La app es gratis. Solo se paga el monitoreo.</span><span lang="en">The app is free. Only monitoring is paid.</span></h2>
+  <div class="two">
+    <div class="panel">
+      <h3><span lang="es">Gratis</span><span lang="en">Free</span></h3>
+      <ul>
+        <li><span lang="es">Precio del maíz de su estado y cuánto vale su grano</span><span lang="en">Your state's corn price and what your grain is worth</span></li>
+        <li><span lang="es">Aviso cuando el precio llega a su meta</span><span lang="en">A notice when the price reaches your target</span></li>
+        <li><span lang="es">Dónde vender, comparando el acarreo (Nebraska)</span><span lang="en">Where to sell, with hauling counted (Nebraska)</span></li>
+        <li><span lang="es">Horarios, distancia y mapa de elevadores; esperas de ejemplo</span><span lang="en">Elevator hours, distance and map; sample wait times</span></li>
+        <li><span lang="es">Su perfil: estados, silos, bushels y sensores</span><span lang="en">Your profile: states, bins, bushels and sensors</span></li>
+        <li><span lang="es">El tiempo de 4 días en su zona, sin salir de la app: lluvia y nieve en pulgadas, viento y su dirección, y avisos de cambios o de tiempo extremo</span><span lang="en">A 4-day forecast for your zone, inside the app: rain and snow in inches, wind and its direction, and alerts for changes or extreme weather</span></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3><span lang="es">Con monitoreo, desde la pestaña Silos</span><span lang="en">With monitoring, from the Bins tab</span></h3>
+      <ul>
+        <li><span lang="es">Temperaturas de cada silo y alertas</span><span lang="en">Temperatures for each bin and alerts</span></li>
+        <li><span lang="es">Estándar o más: texto y aviso de equipo caído</span><span lang="en">Standard and up: texts and device-offline warning</span></li>
+        <li><span lang="es">Plus o más: CO₂ (sensor para hasta -40 °F, según el fabricante), aire de afuera y reporte mensual</span><span lang="en">Plus and up: CO₂ (sensor rated to -40 °F by the maker), outside air and monthly report</span></li>
+        <li><span lang="es">Excelente: ventiladores automáticos</span><span lang="en">Excellent: automatic fans</span></li>
+      </ul>
+    </div>
+  </div>
+  <h3 style="margin-top:24px"><span lang="es">Cómo se contrata</span><span lang="en">How you sign up</span></h3>
+  <ol>
+    <li><span lang="es">Escoja paquete y silos en la app y pida la visita.</span><span lang="en">Pick a plan and bins in the app and request the visit.</span></li>
+    <li><span lang="es">Vamos, medimos y confirmamos el precio.</span><span lang="en">We come out, measure and confirm the price.</span></li>
+    <li><span lang="es">Paga la instalación una sola vez, fuera de la app.</span><span lang="en">You pay installation once, outside the app.</span></li>
+    <li><span lang="es">Pone su banco en la app y se abre el monitoreo.</span><span lang="en">You add your bank in the app and monitoring opens.</span></li>
+    <li><span lang="es">Instalamos los cables con el silo vacío, de mayo a agosto. Ahí empieza la mensualidad.</span><span lang="en">We install the cables in the empty bin, May to August. Monthly fees start then.</span></li>
+  </ol>
+  <p class="intro"><span lang="es">Si un pago mensual falla, tiene 7 días para actualizar su banco. Después se pausan las alertas y las temperaturas se ven como ????. El equipo se queda instalado. El sistema avisa; no garantiza el grano.</span><span lang="en">If a monthly payment fails, you have 7 days to update your bank. After that alerts pause and temperatures show as ????. The equipment stays installed. The system warns you; it does not guarantee your grain.</span></p>
+  <a class="btn main" href="../app/"><span lang="es">Abrir la app (prototipo)</span><span lang="en">Open the app (prototype)</span></a>
+</div></section>
+
+<section id="visita" class="alt"><div class="wrap">
+  <div class="two">
+    <div>
+      <h2><span lang="es">Pida una visita a su granja</span><span lang="en">Request a farm visit</span></h2>
+      <p class="intro"><span lang="es">Vamos, medimos sus silos y le damos el precio exacto. En Nebraska la visita es gratis si descarga nuestra app. Fuera de Nebraska le confirmamos el costo antes de ir.</span><span lang="en">We come out, measure your bins and give you the exact price. In Nebraska the visit is free when you download our app. Outside Nebraska we confirm any cost before we go.</span></p>
+      <p class="tiny"><span lang="es">Seguridad: nunca entramos solos a un silo ni con grano adentro. Todo trabajo de 120 V o más lo hace un electricista con licencia.</span><span lang="en">Safety: we never enter a bin alone or with grain inside. Any 120 V or higher work is done by a licensed electrician.</span></p>
+    </div>
+    <form class="panel" id="fForm" novalidate>
+      <div class="pair">
+        <div class="field"><label class="top" for="fName"><span lang="es">Nombre</span><span lang="en">Name</span></label><input type="text" id="fName" autocomplete="name" enterkeyhint="next" required></div>
+        <div class="field"><label class="top" for="fPhone"><span lang="es">Teléfono</span><span lang="en">Phone</span></label><input type="tel" id="fPhone" autocomplete="tel" inputmode="tel" enterkeyhint="next" required></div>
+      </div>
+      <div class="pair">
+        <div class="field"><label class="top" for="fTown"><span lang="es">Pueblo y estado</span><span lang="en">Town and state</span></label><input type="text" id="fTown" enterkeyhint="next"></div>
+        <div class="field"><label class="top" for="fSilos"><span lang="es">Número de silos</span><span lang="en">Number of bins</span></label><input type="number" id="fSilos" min="1" max="99" inputmode="numeric"></div>
+      </div>
+      <div class="field"><label class="top" for="fWant"><span lang="es">Me interesa</span><span lang="en">I'm interested in</span></label><select id="fWant"></select></div>
+      <div class="field"><label class="top" for="fMsg"><span lang="es">Algo más (opcional)</span><span lang="en">Anything else (optional)</span></label><textarea id="fMsg"></textarea></div>
+      <p class="tiny" id="fErr" role="alert" style="color:var(--hot);margin:10px 0 0"></p>
+      <button type="submit" class="btn main full"><span lang="es">Pedir la visita (ejemplo)</span><span lang="en">Request the visit (example)</span></button>
+      <div class="done" id="fDone" role="status" hidden></div>
+    </form>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p><b>KeepWatch Ag</b> · KeepWatch Technologies, LLC · Columbus, Nebraska</p>
+  <p class="tiny"><span lang="es">© 2026 KeepWatch Technologies, LLC. Todos los derechos reservados.</span><span lang="en">© 2026 KeepWatch Technologies, LLC. All rights reserved.</span></p>
+  <p class="tiny"><span lang="es">Prototipo. Nombre de la empresa pendiente de confirmar con Nebraska. Colores provisionales. Precios del plan de negocio v3 (17 dic 2026).</span><span lang="en">Prototype. Company name pending confirmation with Nebraska. Provisional colors. Prices from business plan v3 (Dec 17, 2026).</span></p>
+</div></footer>
+
+<div class="float num" id="float" hidden>
+  <div><span lang="es">Instalación y mensualidad</span><span lang="en">Installation and monthly</span><b id="floatT">$3,100 + $40</b></div>
+  <a class="btn main" href="#qResult"><span lang="es">Ver detalle</span><span lang="en">Details</span></a>
+</div>
+
+<nav class="tabs" aria-label="Secciones">
+  <a href="#maiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M16 7H10.5a2.500 2.500 0 0 0 0 5h3a2.500 2.500 0 0 1 0 5H8"/></svg><span lang="es">Maíz</span><span lang="en">Corn</span></a>
+  <a href="#servicios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10l7-5 7 5v10H5zM5 14h14"/></svg><span lang="es">Servicios</span><span lang="en">Services</span></a>
+  <a href="#cotizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span lang="es">Cotizar</span><span lang="en">Quote</span></a>
+  <a href="#panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/></svg><span lang="es">Panel</span><span lang="en">Demo</span></a>
+  <a href="#visita"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg><span lang="es">Visita</span><span lang="en">Visit</span></a>
+</nav>
+
+<script>
+(() => {
+"use strict";
+
+/* ===== Data to update: corn prices by state ===== */
+/* USDA AMS daily grain bids: #2 yellow corn, country elevators, current delivery.
+   date: the report's own date. month: futures letter printed after the basis (H, K, N, U, Z).
+   regions: [Spanish, English, low $, high $, basis low ¢, basis high ¢, average $]
+   home: region preselected. avg: [Spanish, English, $], only an average the report itself states.
+   A state with regions: [] shows a "no report" notice. The first state is the default. */
+/*DATOS:STATES:INICIO*/const STATES = [
+  {"code":"NE","es":"Nebraska","en":"Nebraska","ams":"3225","title":"Nebraska Daily Elevator Grain Bids","date":"2026-12-28","month":"H","home":"East","regions":[
+    ["Noroeste","Northwest",4.215,4.625,-16,25,4.4675],
+    ["Suroeste","Southwest",4.075,4.425,-30,5,4.275],
+    ["Centro","Central",3.955,4.215,-42,-16,4.099],
+    ["Noreste","Northeast",4.175,4.185,-20,-19,4.18],
+    ["Sur","South",4.025,4.115,-35,-26,4.0717],
+    ["Este","East",3.925,4.095,-45,-28,4.02],
+    ["Sureste","Southeast",3.955,4.035,-42,-34,4.013]]},
+  {"code":"IA","es":"Iowa","en":"Iowa","ams":"2850","title":"Iowa Daily Cash Grain Bids","date":"2026-12-28","month":"H","avg":["Promedio del estado","State average",4.08],"regions":[
+    ["Noroeste","Northwest",4.075,4.245,-30,-13,4.145],
+    ["Centro norte","North Central",3.925,4.155,-45,-22,4.06],
+    ["Noreste","Northeast",3.915,4.155,-46,-22,4.0406],
+    ["Suroeste","Southwest",4.025,4.225,-35,-15,4.1293],
+    ["Centro sur","South Central",4.045,4.225,-33,-15,4.1064],
+    ["Sureste","Southeast",3.915,4.275,-46,-10,4.0317]]},
+  {"code":"SD","es":"Dakota del Sur","en":"South Dakota","ams":"3186","title":"South Dakota Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Centro norte","North Central",3.525,3.625,-85,-75,3.5779],
+    ["Noreste","Northeast",3.455,3.725,-92,-65,3.5761],
+    ["Sureste","Southeast",3.775,4.015,-60,-36,3.8896],
+    ["Centro","Central",3.475,3.625,-90,-75,3.575],
+    ["Centro este","East Central",3.475,3.955,-90,-42,3.7268]]},
+  {"code":"ND","es":"Dakota del Norte","en":"North Dakota","ams":"3878","title":"North Dakota Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Noroeste","Northwest",3.725,3.725,-65,-65,3.725],
+    ["Centro norte","North Central",3.575,3.775,-80,-60,3.6917],
+    ["Noreste","Northeast",3.775,3.775,-60,-60,3.775],
+    ["Centro","Central",3.675,3.825,-70,-55,3.7417],
+    ["Centro este","East Central",3.675,3.825,-70,-55,3.7694]]},
+  {"code":"MN","es":"Minnesota (sur)","en":"Minnesota (south)","ams":"3049","title":"Southern Minnesota Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Sur","South",3.825,4.075,-55,-30,3.975]]},
+  {"code":"KS","es":"Kansas","en":"Kansas","ams":"2886","title":"Kansas Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Noroeste","Northwest",4.225,4.225,-15,-15,4.225],
+    ["Suroeste","Southwest",4.425,4.625,5,25,4.5163],
+    ["Sur","South",4.475,4.475,10,10,4.475],
+    ["Oeste","West",4.075,4.425,-30,5,4.2875],
+    ["Centro","Central",4.025,4.025,-35,-35,4.025]]},
+  {"code":"MO","es":"Misuri","en":"Missouri","ams":"2932","title":"Missouri Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Noroeste","Northwest",3.925,4.475,-45,10,4.2],
+    ["Centro norte","North Central",4.025,4.025,-35,-35,4.025],
+    ["Suroeste","Southwest",4.375,4.425,0,5,4.4],
+    ["Centro","Central",4.075,4.125,-30,-25,4.1083],
+    ["Centro oeste","West Central",4.125,4.375,-25,0,4.25]]},
+  {"code":"IL","es":"Illinois","en":"Illinois","ams":"3192","title":"Illinois Grain Bids","date":"2026-12-28","month":"H","avg":["Promedio del centro","Central average",4.16],"regions":[
+    ["Norte","North",3.945,4.255,-43,-12,4.1021],
+    ["Centro norte","North Central",4.025,4.275,-35,-10,4.1325],
+    ["Oeste","West",3.975,4.245,-40,-13,4.0783],
+    ["Centro sur","South Central",4.075,4.275,-30,-10,4.1829],
+    ["Suroeste","Southwest",3.975,4.245,-40,-13,4.1425],
+    ["Wabash","Wabash",4.205,4.315,-17,-6,4.26],
+    ["Little Egypt (sur)","Little Egypt (south)",3.975,4.545,-40,17,4.1775]]},
+  {"code":"IN","es":"Indiana","en":"Indiana","ams":"3463","title":"Indiana Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Noroeste","Northwest",4.275,4.575,-10,20,4.375],
+    ["Norte","North",4.325,4.455,-5,8,4.395],
+    ["Noreste","Northeast",4.465,4.465,9,9,4.465],
+    ["Oeste","West",4.285,4.525,-9,15,4.3564],
+    ["Centro","Central",4.085,4.525,-29,15,4.3279],
+    ["Este","East",4.345,4.495,-3,12,4.429],
+    ["Suroeste","Southwest",4.325,4.325,-5,-5,4.325]]},
+  {"code":"OH","es":"Ohio","en":"Ohio","ams":"2851","title":"Ohio Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Este","East",3.925,4.125,-45,-25,4.025]]},
+  {"code":"MI","es":"Míchigan","en":"Michigan","regions":[]},
+  {"code":"WI","es":"Wisconsin","en":"Wisconsin","regions":[]}
+];/*DATOS:STATES:FIN*/
+const REPORT_URL = ams => `https://www.ams.usda.gov/mnreports/AMS_${ams}.pdf`;
+const MONTHS = {H:["marzo","March"], K:["mayo","May"], N:["julio","July"], U:["septiembre","September"], Z:["diciembre","December"]};
+/* Business plan v3 */
+const TIERS = [
+  {id:"basico", n:["Básico","Basic"], hub:450, silo:550, fan:0, mo:6,
+   inc:[["Cable con 4 termómetros por silo","Alertas en la app"],["Cable with 4 sensors per bin","Alerts in the app"]]},
+  {id:"estandar", n:["Estándar","Standard"], hub:500, silo:650, fan:0, mo:10, pop:true,
+   inc:[["Cable con 8 termómetros por silo","Alertas en la app y por mensaje de texto","Aviso de equipo caído"],["Cable with 8 sensors per bin","Alerts in the app and by text message","Device-offline warning"]]},
+  {id:"plus", n:["Plus","Plus"], hub:550, silo:850, fan:0, mo:15,
+   inc:[["Todo lo del Estándar","Sensor de CO₂ en cada silo (grano echándose a perder), aguanta hasta -40 °F según el fabricante","Sensor del aire de afuera y aviso de cuándo prender ventiladores","Reporte mensual y 1 visita al año"],["Everything in Standard","CO₂ sensor in every bin (spoiling grain), rated down to -40 °F by the maker","Outside air sensor and fan-on advice","Monthly report and 1 visit a year"]]},
+  {id:"excelente", n:["Excelente","Excellent"], hub:550, silo:850, fan:1500, mo:22,
+   inc:[["Todo lo del Plus","Control automático de ventiladores con Arduino Opta (lo conecta un electricista con licencia)","Soporte prioritario y 2 visitas al año"],["Everything in Plus","Automatic fan control with Arduino Opta (wired by a licensed electrician)","Priority support and 2 visits a year"]]}
+];
+const OZ = {sensor:1250, mo:8, small:1800, mid:2800};
+const BINS = [
+  {n:1, bu:12000, temps:[34,33,33,32,32,31,31,30], co2:420},
+  {n:2, bu:15000, temps:[36,35,35,36,37,36,35,34], co2:450},
+  {n:3, bu:10000, temps:[33,33,32,32,31,31,30,30], co2:410},
+  {n:4, bu:18000, temps:[38,37,37,36,36,35,35,34], co2:440}
+];
+
+/* ===== Helpers ===== */
+const $ = id => document.getElementById(id);
+const $$ = s => document.querySelectorAll(s);
+const root = document.documentElement;
+const nf = new Intl.NumberFormat("en-US", {maximumFractionDigits:0});
+/* Number helpers: num: whole number with commas; money: "$" + num; basis: cents with a sign ("−16", "+25");
+    esc: makes text safe to put inside HTML. */
+const num = n => nf.format(Math.round(n));
+const money = n => "$" + num(n);
+const basis = n => (n < 0 ? "−" + -n : n > 0 ? "+" + n : "0");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+/* toNum: typed text -> number (0 if not a number); bushels: the bushels typed in the corn calculator. */
+const toNum = s => { const n = parseFloat(s); return Number.isFinite(n) ? n : 0; };
+const bushels = () => toNum($("cBu").value.replace(/\D/g, ""));
+/* Spanish keyboards may type a comma as the decimal point */
+const price = () => toNum($("cPrice").value.replace(",", ".").replace(/[^0-9.]/g, ""));
+
+const state = {lang: store.get("kw-lang") === "en" ? "en" : "es", tier:"estandar", view:"estandar", mode:"ok", bin:1,
+  st: STATES.some(s => s.code === store.get("kw-state")) ? store.get("kw-state") : STATES[0].code};
+/* region: the price report of the state picked in the corn calculator (the first state if none). */
+const region = () => STATES.find(s => s.code === state.st) || STATES[0];
+/* prices print to the cent, half up */
+const cents = n => (Math.round(n*100 + 1e-7)/100).toFixed(2);
+/* the price the calculator starts with: only a figure the report states */
+function defaultPrice(){
+  const s = region(), home = s.regions.length === 1 ? s.regions[0] : s.regions.find(r => r[1] === s.home);
+  return home ? cents(home[6]) : s.avg ? cents(s.avg[2]) : "";
+}
+/* t(es, en): picks the Spanish or English text by the chosen language; li: 0 for Spanish, 1 for English. */
+const t = (es, en) => state.lang === "es" ? es : en;
+const li = () => state.lang === "es" ? 0 : 1;
+
+/* ===== Plans ===== */
+function renderTiers(){
+  const i = li();
+  $("tierTabs").innerHTML = TIERS.map(tr => `<button type="button" data-view="${tr.id}">${tr.n[i]}</button>`).join("");
+  $("tiers").innerHTML = TIERS.map(tr => `<article class="tier" data-id="${tr.id}">
+    ${tr.pop ? `<span class="tag">${t("El más elegido","Most popular")}</span>` : ""}
+    <h3>${tr.n[i]}</h3>
+    <div><div class="price num">${money(tr.hub + tr.silo*4 + tr.fan)}</div><div class="tiny">+ ${money(tr.mo*4)} ${t("al mes","a month")} · ${money(tr.mo)} ${t("por silo","per bin")}</div></div>
+    <ul>${tr.inc[i].map(x => `<li>${x}</li>`).join("")}</ul>
+    <button type="button" class="btn" data-tier="${tr.id}">${t("Cotizar este paquete","Quote this plan")}</button>
+  </article>`).join("");
+  $("qTiers").innerHTML = TIERS.map(tr => `<label for="q-${tr.id}"><input type="radio" name="tier" id="q-${tr.id}" value="${tr.id}"><span class="box">${tr.n[i]}<small>${money(tr.mo)} ${t("al mes","a month")}</small></span></label>`).join("");
+  markTiers();
+}
+/* markTiers: highlights the package being viewed and the one picked for the quote, and ticks it in the form. */
+function markTiers(){
+  for (const el of $("tiers").children){
+    el.classList.toggle("view", el.dataset.id === state.view);
+    el.classList.toggle("pick", el.dataset.id === state.tier);
+  }
+  for (const b of $("tierTabs").children) b.setAttribute("aria-pressed", b.dataset.view === state.view);
+  $("q-" + state.tier).checked = true;
+}
+
+/* ===== Selects ===== */
+function fillSelect(id, opts){
+  const sel = $(id), v = sel.value;
+  sel.innerHTML = opts.map(o => `<option value="${o[0]}">${o[1 + li()]}</option>`).join("");
+  if (v) sel.value = v;
+}
+/* renderSelects: fills the two drop-down lists (bin size for ozone treatment, what the farmer wants) in the chosen language. */
+function renderSelects(){
+  fillSelect("qB2S", [["s","Hasta 10,000 bu","Up to 10,000 bu"],["m","10,001 a 20,000 bu","10,001 to 20,000 bu"],["l","Más de 20,000 bu","Over 20,000 bu"]]);
+  fillSelect("fWant", [["mon","Monitoreo de silos","Bin monitoring"],["oz","Ozono","Ozone"],["all","Todo / no estoy seguro","All / not sure"]]);
+}
+
+/* ===== Quote ===== */
+const count = (id, d) => { const el = $(id), n = Math.round(Number(el.value)); return el.value !== "" && n >= +el.min ? Math.min(n, +el.max) : d; };
+let quoteText = "";
+/* quote: the price calculator: from the package, bins and extras picked it adds up installation and monthly,
+   shows the lines and totals, and keeps the same text (quoteText) for the contact form. */
+function quote(){
+  const n = count("qSilos", 1);
+  const tr = TIERS.find(x => x.id === state.tier);
+  const name = tr.n[li()];
+  const oz = $("qOz").checked, b2 = $("qB2").checked, b1 = $("qB1").checked;
+  $("qOzBox").hidden = !oz;
+  $("qB2Box").hidden = !b2;
+  const ozN = oz ? Math.min(count("qOzN", n), n) : 0;
+  const rows = [];
+  const row = (a, b = "", c = "") => rows.push(`<tr class="${c}"><td>${a}</td><td>${b}</td></tr>`);
+  const inst = tr.hub + tr.silo*n + tr.fan + OZ.sensor*ozN;
+  const month = tr.mo*n + OZ.mo*ozN;
+  let treat = 0, open = b1;
+
+  row(t("Instalación","Installation"), "", "h");
+  row(t("Antena central de la granja","Farm hub antenna"), money(tr.hub));
+  row(`${n} × ${t("silo","bin")} ${name} (${money(tr.silo)})`, money(tr.silo*n));
+  if (tr.fan) row(t("Control de ventiladores","Fan control"), money(tr.fan));
+  if (ozN) row(`${ozN} × ${t("sensor de ozono","ozone sensor")} (${money(OZ.sensor)})`, money(OZ.sensor*ozN));
+  row(t("Total de instalación","Installation total"), money(inst), "tot");
+  row(t("Mensualidad","Monthly"), "", "h");
+  row(`${n} × ${money(tr.mo)} ${name}`, money(tr.mo*n));
+  if (ozN) row(`${ozN} × ${money(OZ.mo)} ${t("ozono","ozone")}`, money(OZ.mo*ozN));
+  row(t("Total al mes","Monthly total"), money(month), "tot");
+  if (b2){
+    const k = count("qB2N", 1), s = $("qB2S").value;
+    row(t("Tratamientos de ozono (estimado)","Ozone treatments (estimate)"), "", "h");
+    if (s === "l"){ open = true; row(`${k} × ${t("silo de más de 20,000 bu","bin over 20,000 bu")}`, t("por cotización","by quote")); }
+    else { const p = s === "s" ? OZ.small : OZ.mid; treat = p*k; row(`${k} × ${money(p)}`, money(treat)); }
+  }
+  if (b1){
+    row(t("Generador de ozono propio","Your own ozone generator"), "", "h");
+    row(t("Equipo + 15% + instalación + electricista. Ejemplo de 400 g/h: unos $46,300 (estimado)","Equipment + 15% + installation + electrician. 400 g/h example: about $46,300 (estimate)"), t("por cotización","by quote"));
+  }
+  $("oLines").innerHTML = rows.join("");
+  $("oInst").textContent = money(inst);
+  $("oMo").textContent = money(month);
+  $("oYear").textContent = money(inst + 12*month + treat) + (open ? "+" : "");
+  $("floatT").textContent = `${money(inst)} + ${money(month)}/${t("mes","mo")}`;
+  $("oNote").textContent = t(`Sale a ${money(inst/n)} instalado y ${money(month*12/n)} al año por silo. El primer año suma la instalación, 12 mensualidades y los tratamientos. La mensualidad empieza cuando los sensores queden instalados.`, `That's ${money(inst/n)} installed and ${money(month*12/n)} a year per bin. First year adds installation, 12 monthly payments and treatments. Monthly fees start once the sensors are installed.`);
+  quoteText = `${name}, ${n} ${n === 1 ? t("silo","bin") : t("silos","bins")}${ozN ? `, ${t("ozono en","ozone on")} ${ozN}` : ""}: ${money(inst)} + ${money(month)}/${t("mes","mo")}`;
+}
+/* setTier(id): picks a package for the quote and shows it. */
+function setTier(id){ state.tier = state.view = id; markTiers(); quote(); }
+
+/* ===== Dashboard (sample data) ===== */
+const color = v => v >= 70 ? "var(--hot)" : v >= 50 ? "var(--corn)" : "var(--cold)";
+/* readings: the sample bins of the demo dashboard, changed by the "hot spot" or "no report" demo buttons;
+   max is the hottest sensor and bad means 70 °F or more (the same alert line as the app and hub). */
+function readings(){
+  return BINS.map(b => {
+    const r = {...b, temps:b.temps.slice(), down:false};
+    if (state.mode === "hot" && b.n === 2){ r.temps[3] = 58; r.temps[4] = 74; r.temps[5] = 55; r.co2 = 1150; }
+    if (state.mode === "down" && b.n === 4) r.down = true;
+    r.max = Math.max(...r.temps);
+    r.bad = r.max >= 70;
+    return r;
+  });
+}
+/* renderDash: draws the demo dashboard: one button and one card per bin with its 8 sensors, top to bottom. */
+function renderDash(){
+  const bins = readings();
+  const bin = t("Silo","Bin");
+  $("picks").innerHTML = bins.map(b => `<button type="button" data-bin="${b.n}" aria-pressed="${b.n === state.bin}" style="--c:${b.down ? "var(--line)" : color(b.max)}">${bin} ${b.n}<b>${b.down ? "?" : b.max + "°"}</b></button>`).join("");
+  $("bins").innerHTML = bins.map(b => `<div class="bin${b.bad ? " bad" : ""}${b.down ? " down" : ""}${b.n === state.bin ? " view" : ""}">
+    <h4>${bin} ${b.n}</h4>
+    <div class="st">${b.down ? t("Sin reporte hace 3 h 10 min","No report for 3 h 10 min") : t("Último reporte hace 12 min","Last report 12 min ago")}</div>
+    <div class="cable">${b.temps.map((v,i) => `<div class="cell"><span>${i === 0 ? t("Arriba","Top") : i === 7 ? t("Abajo","Bottom") : "#" + (i+1)}</span><i style="width:${Math.min(100, Math.max(18, (v-20)*2.2))}%;background:${b.down ? "var(--line)" : color(v)}"></i><b>${v} °F</b></div>`).join("")}</div>
+    <div class="foot"><span>CO₂ <b style="color:${b.co2 >= 1000 ? "var(--hot)" : "inherit"}">${num(b.co2)} ppm</b></span><span>${num(b.bu)} bu</span></div>
+  </div>`).join("");
+  for (const b of $("modes").children) b.setAttribute("aria-pressed", b.dataset.mode === state.mode);
+  $("alert").innerHTML = state.mode === "hot"
+    ? `<div class="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z" style="fill:var(--hot)"/><path d="M12 10v5M12 17.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><div>${t("<b>Alerta: Silo 2, termómetro #5 en 74 °F</b>Subió de 37 °F en los últimos días y el CO₂ está en 1,150 ppm. Puede ser grano echándose a perder. Con Estándar o más también le llega por texto. Revise el silo con otra persona, nunca solo.","<b>Alert: Bin 2, sensor #5 at 74 °F</b>Up from 37 °F over the last few days, and CO₂ is at 1,150 ppm. Grain may be spoiling. With Standard and up you also get a text. Check the bin with another person, never alone.")}</div></div>`
+    : state.mode === "down"
+    ? `<div class="alert warn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" style="fill:var(--corn)"/><path d="M12 7v6M12 16v.5" stroke="#2A1E05" stroke-width="2" stroke-linecap="round"/></svg><div>${t("<b>Equipo caído: Silo 4</b>No reporta desde hace más de 3 horas. Puede ser la batería, la antena o un cable. Con Estándar o más le avisamos y coordinamos la revisión.","<b>Device offline: Bin 4</b>No report for more than 3 hours. It may be the battery, the antenna or a cable. With Standard and up we tell you and set up a check.")}</div></div>`
+    : "";
+}
+/* showBin(n): on phones, shows only bin n's card and marks its button. */
+function showBin(n){
+  state.bin = n;
+  [...$("bins").children].forEach((el, i) => el.classList.toggle("view", i + 1 === n));
+  for (const b of $("picks").children) b.setAttribute("aria-pressed", +b.dataset.bin === n);
+}
+
+/* ===== Corn ===== */
+function renderReport(){
+  const i = li(), s = region(), has = s.regions.length > 0;
+  $("cState").innerHTML = STATES.map(x => `<option value="${x.code}">${x[state.lang]}${x.regions.length ? "" : t(" (sin reporte)"," (no report)")}</option>`).join("");
+  $("cState").value = s.code;
+  for (const el of $$("[data-state]")) el.textContent = s[state.lang].replace(/ \(.*\)$/, "");
+  $("repHas").hidden = !has;
+  $("repNone").hidden = has;
+  if (!has){ $("reg").innerHTML = $("presets").innerHTML = ""; return; }
+  const date = new Intl.DateTimeFormat(state.lang === "es" ? "es-US" : "en-US", {dateStyle:"long", timeZone:"UTC"}).format(new Date(s.date));
+  for (const el of $$("[data-date]")) el.textContent = date;
+  for (const el of $$("[data-month]")) el.textContent = MONTHS[s.month][li()];
+  const min = Math.floor(Math.min(...s.regions.map(r => r[2]))*10)/10;
+  const max = Math.max(min + .1, Math.ceil(Math.max(...s.regions.map(r => r[3]))*10)/10);
+  /* Inside renderReport: pct puts a price on the bar from min to max; range: "$4.22–4.63"; bases: the basis range. */
+  const pct = v => (v - min)/(max - min)*100;
+  const range = r => r[2] === r[3] ? `$${cents(r[2])}` : `$${cents(r[2])}–${cents(r[3])}`;
+  const bases = r => r[4] === r[5] ? basis(r[4]) : `${basis(r[4])} ${t("a","to")} ${basis(r[5])}`;
+  $("reg").innerHTML = s.regions.map(r => `<li><span>${r[i]}</span><b>${range(r)}</b><span class="tr"><i style="left:${Math.min(98, pct(r[2]))}%;width:${Math.max(2, pct(r[3]) - pct(r[2]))}%"></i></span><small>${t("base","basis")} ${bases(r)}</small></li>`).join("");
+  const presets = s.regions.map(r => [r[i], cents(r[6])]);
+  if (s.avg) presets.unshift([s.avg[i], cents(s.avg[2])]);
+  $("presets").innerHTML = presets.map(([label, p]) => `<button type="button" data-p="${p}">${label}<b>$${p}</b></button>`).join("");
+  $("repName").textContent = `"${s.title}" (AMS ${s.ams})`;
+  $("repLink").href = REPORT_URL(s.ams);
+}
+/* setState(code): changes the state in the corn calculator, remembers it, puts that state's price and redraws. */
+function setState(code){
+  state.st = code;
+  store.set("kw-state", code);
+  $("cPrice").value = defaultPrice();
+  renderReport(); corn();
+}
+/* corn: the corn calculator: bushels × price, how much each 10-cent move is worth, and the demo bins' value. */
+function corn(){
+  const bu = bushels(), p = price();
+  const total = BINS.reduce((s, b) => s + b.bu, 0);
+  $("cOut").textContent = p ? money(bu*p) : "—";
+  $("cMore").textContent = p ? t(`Cada 10 centavos de cambio en el precio son ${money(bu*0.1)} para usted.`, `Every 10-cent move in the price is ${money(bu*0.1)} to you.`)
+    : region().regions.length ? t("Toque el precio de su región o escriba el de su elevador.","Tap your region's price or type your elevator's.")
+    : t("Escriba el precio de su elevador.","Type your elevator's price.");
+  $("dWorth").textContent = p ? t(`Maíz en los 4 silos: ${num(total)} bu × $${p.toFixed(2)} = ${money(total*p)} (precio de la calculadora de maíz).`, `Corn in all 4 bins: ${num(total)} bu × $${p.toFixed(2)} = ${money(total*p)} (price from the corn calculator).`) : "";
+  for (const b of $("presets").children) b.setAttribute("aria-pressed", +b.dataset.p === p);
+}
+
+/* ===== Language ===== */
+function setLang(l){
+  state.lang = l;
+  store.set("kw-lang", l);
+  root.dataset.lang = root.lang = l;
+  for (const b of $$(".lang button")) b.setAttribute("aria-pressed", b.dataset.l === l);
+  renderTiers(); renderSelects(); renderReport(); quote(); renderDash(); corn();
+  $("fDone").hidden = true;
+  $("fErr").textContent = "";
+}
+
+/* ===== Events ===== */
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.l) setLang(d.l);
+  else if (d.view){ state.view = d.view; markTiers(); }
+  else if (d.tier){ setTier(d.tier); $("cotizar").scrollIntoView(); }
+  else if (d.for){
+    const el = $(d.for);
+    el.value = Math.min(+el.max, Math.max(+el.min, count(d.for, +el.min) + +d.d));
+    el.dispatchEvent(new Event("input", {bubbles:true}));
+    el.dispatchEvent(new Event("change", {bubbles:true}));
+  }
+  else if (d.mode){ state.mode = d.mode; if (d.mode === "hot") state.bin = 2; if (d.mode === "down") state.bin = 4; renderDash(); }
+  else if (d.bin) showBin(+d.bin);
+  else if (d.p){ $("cPrice").value = d.p; corn(); }
+});
+
+$("qform").addEventListener("submit", e => e.preventDefault());
+$("qVisit").addEventListener("click", () => { $("fSilos").value = count("qSilos", 1); $("fWant").value = ["qOz","qB2","qB1"].some(i => $(i).checked) ? "all" : "mon"; $("fDone").hidden = true; });
+$("qform").addEventListener("input", e => {
+  if (e.target.name === "tier") setTier(e.target.value);
+  else quote();
+});
+/* tidy a count once the person leaves the field */
+$("qform").addEventListener("change", e => {
+  const el = e.target;
+  if (el.type === "number") el.value = count(el.id, +el.min);
+  /* ozone sensors never outnumber the bins */
+  const n = count("qSilos", 1);
+  if (count("qOzN", n) > n) $("qOzN").value = n;
+  quote();
+});
+
+$("cBu").addEventListener("input", corn);
+$("cPrice").addEventListener("input", corn);
+$("cState").addEventListener("change", e => setState(e.target.value));
+$("cBu").addEventListener("change", e => { e.target.value = num(bushels()); });
+
+$("fForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("fName"), phone = $("fPhone");
+  const missing = [name, phone].filter(el => !el.value.trim());
+  for (const el of [name, phone]) el.setAttribute("aria-invalid", missing.includes(el));
+  if (missing.length){
+    $("fDone").hidden = true;
+    $("fErr").textContent = t("Escriba su nombre y teléfono.","Please enter your name and phone.");
+    missing[0].focus();
+    return;
+  }
+  $("fErr").textContent = "";
+  const want = $("fWant").selectedOptions[0].textContent;
+  const bins = $("fSilos").value, town = $("fTown").value.trim();
+  const summary = `${want}${bins ? `, ${bins} ${t("silos","bins")}` : ""}${town ? `, ${town}` : ""}. ${quoteText}`;
+  $("fDone").innerHTML = `<b>${esc(t("¡Gracias, ","Thanks, ") + name.value.trim() + "!")}</b><br>${esc(t("Así quedaría su solicitud: ","Your request would read: ") + summary)}<br><span class="tiny">${t("Esta es una página de prueba: no se envió nada a nadie.","This is a test page: nothing was sent to anyone.")}</span>`;
+  $("fDone").hidden = false;
+  if (document.activeElement) document.activeElement.blur();
+  e.target.reset();
+  $("fDone").scrollIntoView({block:"nearest"});
+});
+$("fForm").addEventListener("input", e => e.target.removeAttribute("aria-invalid"));
+
+/* Hide the bottom bars while the phone keyboard is open */
+const typing = el => el.matches("input:not([type=checkbox]):not([type=radio]),textarea");
+let back;
+document.addEventListener("focusin", e => { if (typing(e.target)){ clearTimeout(back); document.body.classList.add("typing"); } });
+/* a short wait, so the bars don't return under a finger that is tapping a button */
+document.addEventListener("focusout", () => { back = setTimeout(() => document.body.classList.remove("typing"), 200); });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("#cBu,#cPrice,#qform input")) e.target.blur(); });
+
+/* ===== Screen-size dependent bits ===== */
+const phoneArt = matchMedia("(max-width:599px)");
+/* frameArt: crops the top drawing so it fits a phone screen. */
+const frameArt = () => $("art").setAttribute("viewBox", phoneArt.matches ? "186 24 420 400" : "0 0 620 430");
+phoneArt.addEventListener("change", frameArt);
+frameArt();
+if (matchMedia("(min-width:900px)").matches) for (const d of $$("details.extra")) d.open = true;
+
+/* Current section in the menus, and the floating total on the quote */
+if ("IntersectionObserver" in window){
+  const links = $$(".tabs a,.top-links a");
+  const spy = new IntersectionObserver(entries => {
+    for (const en of entries) if (en.isIntersecting)
+      for (const a of links) a.setAttribute("aria-current", a.hash === "#" + en.target.id);
+  }, {rootMargin:"-45% 0px -50% 0px"});
+  for (const s of $$("section[id]")) spy.observe(s);
+
+  let formSeen = false, totalsSeen = false;
+  const watch = new IntersectionObserver(entries => {
+    for (const en of entries){
+      if (en.target.id === "qform") formSeen = en.isIntersecting;
+      else totalsSeen = en.isIntersecting;
+    }
+    $("float").hidden = !formSeen || totalsSeen;
+  }, {rootMargin:"-60px 0px -130px 0px"});
+  watch.observe($("qform"));
+  watch.observe($("qTotals"));
+}
+
+/* ===== Keep what was typed when the page gets a new version ===== */
+const FIELDS = ["qSilos","qOz","qOzN","qB2","qB2N","qB2S","qB1","cState","cBu","cPrice","fName","fPhone","fTown","fSilos","fWant","fMsg"];
+/* isBox: true for a checkbox (it keeps checked, not value). */
+const isBox = el => el.type === "checkbox";
+window.claude?.hot?.snapshot?.(() => ({
+  tier:state.tier, mode:state.mode, bin:state.bin,
+  f:Object.fromEntries(FIELDS.map(id => [id, isBox($(id)) ? $(id).checked : $(id).value]))
+}));
+/* start(saved): first draw of the page; restores what was typed when claude.ai reloads a new version. */
+function start(saved){
+  $("cPrice").value = defaultPrice();
+  setLang(state.lang);
+  if (!saved || !saved.f) return;
+  for (const id of FIELDS) if (id in saved.f) $(id)[isBox($(id)) ? "checked" : "value"] = saved.f[id];
+  if (!$("fWant").value) $("fWant").value = "mon";
+  if (TIERS.some(x => x.id === saved.tier)) state.tier = state.view = saved.tier;
+  state.mode = saved.mode || "ok";
+  state.bin = saved.bin || 1;
+  if (STATES.some(s => s.code === saved.f.cState)) state.st = saved.f.cState;
+  markTiers(); renderReport(); quote(); renderDash(); corn();
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data);
+})();
+</script>
+</body>
+</html>

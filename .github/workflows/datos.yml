@@ -1,0 +1,87 @@
+# Actualiza solo los datos de KeepWatch Ag (precios del maíz, horarios de elevadores y clima)
+# y vuelve a armar web/index.html y app/index.html con ellos.
+#
+# Qué hace: corre `python3 -m actualizador <parte>` en una máquina de GitHub y, si algo cambió,
+#           guarda los cambios en el repo con un commit.
+# Para qué: que las páginas no dependan de que una persona (o Claude) copie los datos a mano.
+# Cómo:     cada horario de abajo corre una parte distinta. Las horas de "cron" están en UTC:
+#           Nebraska es UTC-6 en invierno y UTC-5 en verano, así que en verano todo corre una hora antes.
+#           También se puede correr a mano desde la pestaña Actions -> "Datos" -> "Run workflow".
+# Costo:    en un repo privado cuenta contra los minutos gratis de GitHub Actions (2,000 al mes en el plan
+#           gratis). Esto usa unos 300 a 400 minutos al mes; ver docs/COMO_FUNCIONA.md.
+name: Datos
+
+on:
+  schedule:
+    - cron: "13 19-23 * * 1-5"   # precios: lunes a viernes, 1:13 a 5:13 PM hora central (invierno)
+    - cron: "13 0 * * 2-6"       # precios: 6:13 PM hora central (ya es el día siguiente en UTC)
+    - cron: "43 0,6,12,18 * * *" # clima: 4 veces al día (6:43 PM, 12:43 AM, 6:43 AM, 12:43 PM en invierno)
+    - cron: "23 16 * * *"        # horarios: todos los días, 10:23 AM hora central (invierno)
+  workflow_dispatch:
+    inputs:
+      parte:
+        description: "Qué actualizar"
+        type: choice
+        options: [todo, precios, clima, horarios, paginas]
+        default: todo
+
+# Solo una corrida a la vez: si dos coinciden, la segunda espera (no se pisan los commits).
+concurrency:
+  group: datos
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # necesario para guardar el commit con los datos nuevos
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Elegir qué actualizar según el horario
+        id: parte
+        env:
+          HORARIO: ${{ github.event.schedule }}
+          A_MANO: ${{ inputs.parte }}
+        run: |
+          case "$HORARIO" in
+            "13 19-23 * * 1-5"|"13 0 * * 2-6") parte=precios ;;
+            "43 0,6,12,18 * * *") parte=clima ;;
+            "23 16 * * *") parte=horarios ;;
+            *) parte="${A_MANO:-todo}" ;;
+          esac
+          case "$parte" in todo|precios|clima|horarios|paginas) ;; *) echo "parte desconocida"; exit 1 ;; esac
+          echo "parte=$parte" >> "$GITHUB_OUTPUT"
+
+      - name: Instalar pdftotext (para leer los PDF del USDA)
+        if: steps.parte.outputs.parte == 'precios' || steps.parte.outputs.parte == 'todo'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+
+      - name: Probar el código antes de usarlo
+        run: python3 -m unittest -q
+
+      - name: Actualizar
+        env:
+          PARTE: ${{ steps.parte.outputs.parte }}
+        run: python3 -m actualizador "$PARTE"
+
+      - name: Guardar los cambios (solo si hubo)
+        env:
+          PARTE: ${{ steps.parte.outputs.parte }}
+        run: |
+          git add data web/index.html app/index.html
+          if git diff --cached --quiet; then
+            echo "Nada cambió."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Datos: $PARTE ($(date -u +%Y-%m-%dT%H:%MZ))"
+          # Por si alguien subió algo mientras corría: traer lo nuevo y poner este commit encima.
+          for intento in 1 2 3; do
+            git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 10
+          done
+          echo "No se pudo subir el commit." && exit 1

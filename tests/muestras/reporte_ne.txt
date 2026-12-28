@@ -1,0 +1,26 @@
+                                                Nebraska Daily Elevator Grain Bids
+Lincoln, NE   Mon Dec 28, 2026   USDA Market News
+                              POS Grain Report - Region
+                          Grain Report for 12/28/2026 - Final
+
+Futures Settlements
+Commodity           Month        Price      Change
+Corn                Mar 26       4.4400     DN 0.0950
+
+Coarse
+US #2 Yellow Corn (Bulk)
+Country Elevators - Conventional
+Region/Location   Sale Type   Basis                  Basis Change   Price            Price Change         Avg      Year Ago   Freight   Delivery
+Northwest         Bid         -16.00H to 25.00H      UNCH           4.2150-4.6250    DN 0.0950            4.4675   3.9508     DLVD-T    Current
+Southwest         Bid         -30.00H to 5.00H       UNCH           4.0750-4.4250    DN 0.0950            4.2750   3.8100     DLVD-T    Current
+Central           Bid         -42.00H to -16.00H     UP 2.00-UNCH   3.9550-4.2150    DN 0.0750-DN 0.0950  4.0990   3.7000     DLVD-T    Current
+Northeast         Bid         -20.00H to -19.00H     UNCH           4.1750-4.1850    DN 0.0950            4.1800   3.7500     DLVD-T    Current
+South             Bid         -35.00H to -26.00H     UNCH           4.0250-4.1150    DN 0.0950            4.0717   3.6600     DLVD-T    Current
+East              Bid         -45.00H to -28.00H     UNCH           3.9250-4.0950    DN 0.0950            4.0200   3.6900     DLVD-T    Current
+Southeast         Bid         -42.00H to -34.00H     UNCH           3.9550-4.0350    DN 0.0950            4.0130   3.6400     DLVD-T    Current
+East              Bid         -40.00H to -25.00H     UNCH           3.9750-4.1250    DN 0.0950            4.0500   3.7000     DLVD-T    Jan
+Country Elevators - Organic
+Northwest         Bid         350.00H                UNCH           7.9400           DN 0.0950            7.9400               DLVD-T    Current
+US #1 Yellow Soybeans (Bulk)
+Country Elevators - Conventional
+Northwest         Bid         -90.00F to -60.00F     UNCH           9.4000-9.7000    DN 0.1000            9.5500   9.8000     DLVD-T    Current

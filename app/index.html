@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KeepWatch Ag · app</title>
+<meta name="claude:search" content="Phone app prototype for Midwest grain farmers, in Spanish and English. A farmer keeps a profile with states, bin sites, bins and sensors, sets corn price alerts, and looks up grain elevators with posted hours, distance and wait times. Green and corn-gold farm look with a bottom tab bar.">
+<style>
+/* Phone first: header, one scrolling column, tab bar fixed at the bottom. Editors open as a bottom sheet. */
+:root{color-scheme:light;
+--bg:#F4F0E6;--ink:#1C2620;--muted:#56625B;--card:#FFFFFF;--line:#DCD5C5;--soft:#EAE4D6;
+--field:#23402F;--onfield:#F2EEE3;--onfield2:#CFC9B9;--corn:#E2A626;--cornink:#2A1E05;
+--hot:#B93620;--ok:#2F7A4A;--cold:#3E6E8E;
+--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--tabs:62px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+--bg:#121815;--ink:#ECE8DE;--muted:#A9B2AC;--card:#1B231E;--line:#2E3933;--soft:#222C26;
+--field:#16291E;--hot:#F0694F;--ok:#6CC48D;--cold:#7FB2D3}}
+:root[data-theme="dark"]{color-scheme:dark;
+--bg:#121815;--ink:#ECE8DE;--muted:#A9B2AC;--card:#1B231E;--line:#2E3933;--soft:#222C26;
+--field:#16291E;--hot:#F0694F;--ok:#6CC48D;--cold:#7FB2D3}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom) + 12px);overflow-x:clip}
+[hidden]{display:none!important}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:22px;margin:18px 0 8px}
+h3{font-size:17px}
+p{margin:0 0 10px}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;background:var(--field);color:var(--onfield);padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;gap:8px;min-height:56px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;margin-right:auto;white-space:nowrap}
+.lang{border:1px solid rgba(255,255,255,.4);background:none;color:var(--onfield);border-radius:999px;min-height:40px;min-width:52px;font-weight:700;font-size:14px}
+.proto{background:var(--soft);font-size:13px;color:var(--muted);text-align:center;padding:6px 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card.green{background:var(--field);border-color:var(--field);color:var(--onfield)}
+.card.green .tiny,.card.green .lbl{color:var(--onfield2)}
+.card.green .tag:not(.warn){color:var(--onfield);border-color:rgba(255,255,255,.4)}
+.card.hot{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
+.card.gold{border-color:var(--corn);box-shadow:inset 0 0 0 1px var(--corn)}
+.card>:last-child{margin-bottom:0}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.row.wrapy{flex-wrap:wrap}
+.lbl{font-size:13px;color:var(--muted)}
+.big{font-size:clamp(32px,10vw,44px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mid{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.tiny{font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.sample{border-style:dashed}
+.tag.open{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.tag.closed{border-color:var(--hot);color:var(--hot)}
+.tag.warn{background:var(--corn);border-color:var(--corn);color:var(--cornink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;text-decoration:none;text-align:center;line-height:1.25}
+.btn.main{background:var(--corn);border-color:var(--corn);color:var(--cornink)}
+.btn.danger{color:var(--hot);border-color:var(--hot)}
+.btn.small{min-height:40px;padding:4px 12px;font-size:14px}
+.btn.full{width:100%;margin-top:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.card.green .btn:not(.main){background:transparent;color:var(--onfield);border-color:rgba(255,255,255,.4)}
+select,input[type=text],input[type=tel],input[type=number],input[type=time]{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
+.check{display:flex;align-items:center;gap:12px;min-height:48px;margin:0;font-weight:500;cursor:pointer}
+.check input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--corn)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:6px 14px;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--field);border-color:var(--field);color:var(--onfield)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.cable{display:flex;gap:10px;margin-top:8px;overflow-x:auto}
+.cable .col{flex:1 0 64px;display:grid;gap:4px}
+.dot{font-size:12px;font-weight:700;text-align:center;border-radius:6px;padding:2px;background:color-mix(in srgb,var(--cold) 25%,var(--card));border:1px solid var(--cold)}
+.dot.w{background:color-mix(in srgb,var(--corn) 30%,var(--card));border-color:var(--corn)}
+.dot.h{background:var(--hot);border-color:var(--hot);color:var(--card)}
+.meter{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--corn)}
+.wx li{display:block}.wx .row{margin-bottom:2px}.arrow{display:inline-block;font-weight:700}.wxl{margin:4px 0 8px;padding-left:18px}
+.push{display:flex;gap:10px;background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14px;margin-top:8px}
+.push b{display:block}
+.msg{border:1px solid var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card));border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{height:var(--tabs);border:0;background:none;border-top:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:12px;font-weight:600;padding:0}
+.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--corn)}
+.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.badge{position:relative}
+.badge b{position:absolute;top:-6px;right:-10px;background:var(--hot);color:var(--card);border-radius:999px;font-size:11px;min-width:18px;line-height:18px}
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.step{display:flex;gap:8px;max-width:260px}
+.step .btn{font-size:22px;padding:0;width:52px;flex:none}
+.step input[type=number]{flex:1;min-width:0;width:100%;text-align:center;font-weight:800;font-size:20px}
+.plans{border:0;margin:12px 0;padding:0;min-width:0}
+.plans legend{font-weight:600;font-size:15px;padding:0;margin:0 0 6px}
+label.pk{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;font-weight:400;cursor:pointer}
+label.pk input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--corn)}
+label.pk>span{display:block;min-width:0}
+label.pk .tiny{display:block;color:var(--ink);font-weight:700}
+label.pk ul.tiny{color:var(--muted);font-weight:400;margin:4px 0 0;padding-left:18px}
+label.pk:has(input:checked){border-color:var(--corn);box-shadow:inset 0 0 0 2px var(--corn)}
+.locked{margin:10px 0 0;border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;margin:0 0 12px}
+.seg button{min-height:44px;border:0;border-radius:10px;background:transparent;font:600 14px/1.2 var(--body);color:var(--muted);padding:6px 4px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--field);color:var(--onfield)}
+a.more{display:inline-block;padding:10px 0;font-weight:600;color:inherit}
+.sheet textarea{width:100%;min-height:80px;font:16px var(--body);border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);box-sizing:border-box}
+.err{color:var(--hot);font-size:14px;margin:8px 0 0}
+body.typing .tabs{display:none}
+.off{background:var(--corn);color:var(--cornink);font-size:13px;font-weight:700;text-align:center;padding:6px 14px}
+.map{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.map text{font:700 11px var(--body);text-anchor:middle;dominant-baseline:central}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 12 15 5l10 7v14H5z" fill="#E2A626"/><path d="M5 16h20M5 20h20M5 24h20" stroke="#23402F" stroke-width="1.6"/><circle cx="15" cy="11" r="2.2" fill="#23402F"/></svg>KeepWatch Ag</div>
+  <button type="button" class="lang" data-act="lang" id="langBtn">EN</button>
+</div><div class="off" id="off" role="status" hidden></div></header>
+<div class="proto" id="proto"></div>
+<main class="wrap" id="main" aria-live="off"></main>
+<nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+<div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"></div></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ===== Data to update: corn prices by state (same format as the website's block) ===== */
+/* USDA AMS daily grain bids: #2 yellow corn, country elevators, current delivery.
+   date: the report's own date. month: futures letter printed after the basis (H, K, N, U, Z).
+   regions: [Spanish, English, low $, high $, basis low ¢, basis high ¢, average $]
+   home: region preselected. avg: [Spanish, English, $], only an average the report itself states.
+   A state with regions: [] shows a "no report" notice. The first state is the default. */
+/*DATOS:STATES:INICIO*/const STATES = [
+  {"code":"NE","es":"Nebraska","en":"Nebraska","ams":"3225","title":"Nebraska Daily Elevator Grain Bids","date":"2026-12-28","month":"H","home":"East","regions":[
+    ["Noroeste","Northwest",4.215,4.625,-16,25,4.4675],
+    ["Suroeste","Southwest",4.075,4.425,-30,5,4.275],
+    ["Centro","Central",3.955,4.215,-42,-16,4.099],
+    ["Noreste","Northeast",4.175,4.185,-20,-19,4.18],
+    ["Sur","South",4.025,4.115,-35,-26,4.0717],
+    ["Este","East",3.925,4.095,-45,-28,4.02],
+    ["Sureste","Southeast",3.955,4.035,-42,-34,4.013]]},
+  {"code":"IA","es":"Iowa","en":"Iowa","ams":"2850","title":"Iowa Daily Cash Grain Bids","date":"2026-12-28","month":"H","avg":["Promedio del estado","State average",4.08],"regions":[
+    ["Noroeste","Northwest",4.075,4.245,-30,-13,4.145],
+    ["Centro norte","North Central",3.925,4.155,-45,-22,4.06],
+    ["Noreste","Northeast",3.915,4.155,-46,-22,4.0406],
+    ["Suroeste","Southwest",4.025,4.225,-35,-15,4.1293],
+    ["Centro sur","South Central",4.045,4.225,-33,-15,4.1064],
+    ["Sureste","Southeast",3.915,4.275,-46,-10,4.0317]]},
+  {"code":"SD","es":"Dakota del Sur","en":"South Dakota","ams":"3186","title":"South Dakota Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Centro norte","North Central",3.525,3.625,-85,-75,3.5779],
+    ["Noreste","Northeast",3.455,3.725,-92,-65,3.5761],
+    ["Sureste","Southeast",3.775,4.015,-60,-36,3.8896],
+    ["Centro","Central",3.475,3.625,-90,-75,3.575],
+    ["Centro este","East Central",3.475,3.955,-90,-42,3.7268]]},
+  {"code":"ND","es":"Dakota del Norte","en":"North Dakota","ams":"3878","title":"North Dakota Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Noroeste","Northwest",3.725,3.725,-65,-65,3.725],
+    ["Centro norte","North Central",3.575,3.775,-80,-60,3.6917],
+    ["Noreste","Northeast",3.775,3.775,-60,-60,3.775],
+    ["Centro","Central",3.675,3.825,-70,-55,3.7417],
+    ["Centro este","East Central",3.675,3.825,-70,-55,3.7694]]},
+  {"code":"MN","es":"Minnesota (sur)","en":"Minnesota (south)","ams":"3049","title":"Southern Minnesota Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Sur","South",3.825,4.075,-55,-30,3.975]]},
+  {"code":"KS","es":"Kansas","en":"Kansas","ams":"2886","title":"Kansas Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Noroeste","Northwest",4.225,4.225,-15,-15,4.225],
+    ["Suroeste","Southwest",4.425,4.625,5,25,4.5163],
+    ["Sur","South",4.475,4.475,10,10,4.475],
+    ["Oeste","West",4.075,4.425,-30,5,4.2875],
+    ["Centro","Central",4.025,4.025,-35,-35,4.025]]},
+  {"code":"MO","es":"Misuri","en":"Missouri","ams":"2932","title":"Missouri Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Noroeste","Northwest",3.925,4.475,-45,10,4.2],
+    ["Centro norte","North Central",4.025,4.025,-35,-35,4.025],
+    ["Suroeste","Southwest",4.375,4.425,0,5,4.4],
+    ["Centro","Central",4.075,4.125,-30,-25,4.1083],
+    ["Centro oeste","West Central",4.125,4.375,-25,0,4.25]]},
+  {"code":"IL","es":"Illinois","en":"Illinois","ams":"3192","title":"Illinois Grain Bids","date":"2026-12-28","month":"H","avg":["Promedio del centro","Central average",4.16],"regions":[
+    ["Norte","North",3.945,4.255,-43,-12,4.1021],
+    ["Centro norte","North Central",4.025,4.275,-35,-10,4.1325],
+    ["Oeste","West",3.975,4.245,-40,-13,4.0783],
+    ["Centro sur","South Central",4.075,4.275,-30,-10,4.1829],
+    ["Suroeste","Southwest",3.975,4.245,-40,-13,4.1425],
+    ["Wabash","Wabash",4.205,4.315,-17,-6,4.26],
+    ["Little Egypt (sur)","Little Egypt (south)",3.975,4.545,-40,17,4.1775]]},
+  {"code":"IN","es":"Indiana","en":"Indiana","ams":"3463","title":"Indiana Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Noroeste","Northwest",4.275,4.575,-10,20,4.375],
+    ["Norte","North",4.325,4.455,-5,8,4.395],
+    ["Noreste","Northeast",4.465,4.465,9,9,4.465],
+    ["Oeste","West",4.285,4.525,-9,15,4.3564],
+    ["Centro","Central",4.085,4.525,-29,15,4.3279],
+    ["Este","East",4.345,4.495,-3,12,4.429],
+    ["Suroeste","Southwest",4.325,4.325,-5,-5,4.325]]},
+  {"code":"OH","es":"Ohio","en":"Ohio","ams":"2851","title":"Ohio Daily Grain Bids","date":"2026-12-28","month":"H","regions":[
+    ["Este","East",3.925,4.125,-45,-25,4.025]]},
+  {"code":"MI","es":"Míchigan","en":"Michigan","regions":[]},
+  {"code":"WI","es":"Wisconsin","en":"Wisconsin","regions":[]}
+];/*DATOS:STATES:FIN*/
+
+/* ===== Elevators: public listings. The list lives in data/horarios.json; the GitHub workflow
+   (actualizador/horarios.py) rereads the companies' pages every day and rebuilds this block. =====
+   hrs: [Sun..Sat] of [open,close] in minutes, or dates: {"YYYY-MM-DD":[open,close]|null}
+   kind: "rec" = receiving/dump hours, "off" = office hours. at: [lat,lon]; exact:true only when the company's page gives it. */
+const M = (h, m = 0) => h*60 + m;
+/* WEEKDAYS(o, c): the same hours Monday to Friday and closed on weekends, in the hrs format [Sun..Sat]. */
+const WEEKDAYS = (o, c) => [null,[o,c],[o,c],[o,c],[o,c],[o,c],null];
+/*DATOS:ELEV:INICIO*/const ELEV = [
+  {"id":"adm-col","co":"ADM","name":"ADM Columbus (planta de maíz)","en":"ADM Columbus (corn plant)","town":"Columbus","addr":"3000 E 8th St, Columbus, NE 68601","tel":"402-564-6353","kind":"rec","hrs":[[600,960],[360,1080],[360,1080],[360,1080],[360,1080],[360,1080],[420,960]],"checked":"2026-12-28","src":"admadvantage.com","url":"https://www.admadvantage.com/columbus-nebraska/","at":[41.427,-97.33]},
+  {"id":"fc-col","co":"Frontier","name":"Frontier Co-op Columbus (elevador y feedmill)","en":"Frontier Co-op Columbus (elevator and feed mill)","town":"Columbus","addr":"2175 14th Avenue, Columbus, NE 68601","tel":"402-564-2704","kind":"off","hrs":[null,[480,1020],[480,1020],[480,1020],[480,1020],[480,1020],null],"checked":"2026-12-28","src":"frontiercooperative.com","url":"https://www.frontiercooperative.com/locations/columbus-elevator-cpm-feedmill","at":[41.436628,-97.343384],"exact":true},
+  {"id":"fc-sch","co":"Frontier","name":"Frontier Co-op Schuyler","town":"Schuyler","addr":"840 West 13th Street, Schuyler, NE 68661","tel":"402-352-2471","kind":"off","hrs":[null,[480,1020],[480,1020],[480,1020],[480,1020],[480,1020],null],"checked":"2026-12-28","src":"frontiercooperative.com","url":"https://www.frontiercooperative.com/locations/schuyler-elevator","at":[41.449758,-97.069196],"exact":true},
+  {"id":"fc-dc","co":"Frontier","name":"Frontier Co-op Yanka / David City","town":"David City","addr":"3541 O Road, David City, NE 68632","tel":"402-367-3019","checked":"2026-12-28","src":"frontiercooperative.com","url":"https://www.frontiercooperative.com/locations","at":[41.253,-97.13]},
+  {"id":"fc-bel","co":"Frontier","name":"Frontier Co-op Bellwood","town":"Bellwood","addr":"508 Maple Street, Bellwood, NE 68624","tel":"402-538-3365","checked":"2026-12-28","src":"frontiercooperative.com","url":"https://www.frontiercooperative.com/locations","at":[41.342,-97.238]},
+  {"id":"adm-fre","co":"ADM","name":"ADM Fremont (elevador)","en":"ADM Fremont (elevator)","town":"Fremont","addr":"4410 W Military Ave, Fremont, NE 68025","tel":"402-721-3733","checked":"2026-12-28","src":"chamber.fremontne.org","url":"https://chamber.fremontne.org/list/member/adm-grain-931","at":[41.438,-96.545]},
+  {"id":"adm-ng","co":"ADM","name":"ADM Newman Grove","town":"Newman Grove","addr":"53915 NE-32, Newman Grove, NE 68758","tel":"402-447-9990","checked":"2026-12-28","src":"farmbucks.com","url":"https://farmbucks.com/grain-prices/adm/nebraska","at":[41.747,-97.776]},
+  {"id":"adm-wis","co":"ADM","name":"ADM Wisner","town":"Wisner","addr":"1918 12th Rd, Wisner, NE 68791","tel":"402-528-3515","checked":"2026-12-28","src":"farmbucks.com","url":"https://farmbucks.com/grain-prices/adm/nebraska","at":[41.988,-96.914]},
+  {"id":"adm-ful","co":"ADM","name":"ADM Fullerton","town":"Fullerton","addr":"52551 NE-14, Fullerton, NE 68638","tel":"308-536-2233","checked":"2026-12-28","src":"farmbucks.com","url":"https://farmbucks.com/grain-prices/adm/nebraska","at":[41.364,-97.973]},
+  {"id":"adm-lin","co":"ADM","name":"ADM Lincoln (elevador)","en":"ADM Lincoln (elevator)","town":"Lincoln","addr":"2400 Fair St, Lincoln, NE 68503","tel":"402-476-3631","checked":"2026-12-28","src":"farmbucks.com","url":"https://farmbucks.com/grain-prices/adm/nebraska","at":[40.829,-96.68]},
+  {"id":"car-alb","co":"Cargill","name":"Cargill Albion","town":"Albion","addr":"2609 260th St, Albion, NE 68620","tel":"402-395-5206","kind":"rec","hrs":[null,[480,990],[480,990],[480,990],[480,990],null,null],"checked":"2026-12-28","src":"cargillag.com","url":"https://www.cargillag.com/locations/albion-cah","at":[41.691,-98.004]},
+  {"id":"car-bla","co":"Cargill","name":"Cargill Blair","town":"Blair","addr":"650 Industrial Park Dr, Blair, NE 68008","tel":"800-228-7038","kind":"rec","dates":{"2026-12-28":[360,1080],"2026-12-29":[360,1080]},"checked":"2026-12-28","src":"cargillag.com","url":"https://www.cargillag.com/locations/blair-ssna","at":[41.545,-96.132]},
+  {"id":"gp-cc","co":"Green Plains","name":"Green Plains Central City (etanol)","en":"Green Plains Central City (ethanol)","town":"Central City","addr":"214 20th Street, Central City, NE 68826","tel":"308-946-9700","kind":"rec","hrs":[null,[480,960],[480,960],[480,960],[480,960],[480,960],null],"checked":"2026-12-28","src":"gpreinc.com","url":"https://gpreinc.com/location/central-city/","at":[41.116,-98.002]},
+  {"id":"gp-wr","co":"Green Plains","name":"Green Plains Wood River (etanol)","en":"Green Plains Wood River (ethanol)","town":"Wood River","addr":"7874 South 140th Road, Wood River, NE 68883","tel":"308-392-3133","kind":"rec","hrs":[null,[420,960],[420,960],[420,960],[420,960],[420,960],null],"checked":"2026-12-28","src":"gpreinc.com","url":"https://gpreinc.com/location/wood-river/","at":[40.821,-98.6]},
+  {"id":"val-alb","co":"Valero","name":"Valero Albion (etanol)","en":"Valero Albion (ethanol)","town":"Albion","addr":"2615 260th St, Albion, NE 68620","tel":"402-395-3500","checked":"2026-12-28","src":"valero.com","url":"https://www.valero.com/about/locations/albion-plant","at":[41.691,-98.004]}
+];/*DATOS:ELEV:FIN*/
+/* days when a usual weekly schedule may not apply */
+const HOLIDAYS = ["12-24","12-25","12-31","01-01"];
+
+/* approximate town centers, for straight-line distance */
+const TOWNS = {"Albion, NE":[41.691,-98.004],"Aurora, NE":[40.867,-98.004],"Beatrice, NE":[40.268,-96.747],"Bellwood, NE":[41.342,-97.238],"Blair, NE":[41.545,-96.132],"Central City, NE":[41.116,-98.002],"Columbus, NE":[41.430,-97.368],"David City, NE":[41.253,-97.130],"Duncan, NE":[41.390,-97.495],"Fremont, NE":[41.433,-96.498],"Fullerton, NE":[41.364,-97.973],"Genoa, NE":[41.448,-97.731],"Grand Island, NE":[40.926,-98.342],"Hastings, NE":[40.586,-98.388],"Humphrey, NE":[41.691,-97.485],"Kearney, NE":[40.700,-99.081],"Lincoln, NE":[40.814,-96.703],"Madison, NE":[41.828,-97.455],"Newman Grove, NE":[41.747,-97.776],"Norfolk, NE":[42.029,-97.417],"North Platte, NE":[41.124,-100.765],"Osceola, NE":[41.179,-97.546],"Platte Center, NE":[41.541,-97.486],"Schuyler, NE":[41.447,-97.059],"Seward, NE":[40.907,-97.099],"St. Edward, NE":[41.572,-97.860],"West Point, NE":[41.842,-96.709],"Wisner, NE":[41.988,-96.914],"Wood River, NE":[40.821,-98.600],"York, NE":[40.868,-97.592],"Sioux City, IA":[42.496,-96.400],"Council Bluffs, IA":[41.262,-95.861],"Des Moines, IA":[41.587,-93.625],"Sioux Falls, SD":[43.545,-96.731],"Salina, KS":[38.840,-97.611]};
+
+/* ===== Helpers ===== */
+const $ = id => document.getElementById(id);
+/* esc: makes any text safe to put inside HTML (so a name like <b> shows as text, never as code). */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = new Intl.NumberFormat("en-US", {maximumFractionDigits:0});
+/* Number helpers:
+    num: whole number with thousands separators; money: "$" + num; cents: two decimals (4.2 -> "4.20");
+    toNum: what a person typed -> number (commas ignored, 0 if not a number);
+    toPrice: a typed price -> number (accepts "4,25" or "$4.25"). */
+const num = n => nf.format(Math.round(n));
+const money = n => "$" + num(n);
+const cents = n => (Math.round(n*100 + 1e-7)/100).toFixed(2);
+const toNum = s => { const n = parseFloat(String(s).replace(/,/g, "")); return Number.isFinite(n) ? n : 0; };
+const toPrice = s => { const n = parseFloat(String(s).trim().replace(",", ".").replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : 0; };
+/* bushels: accepts 15000, 15,000 and 15.000; anything else is not a number */
+const toBu = v => { const x = String(v).trim().replace(/\s/g, ""); if (/^\d{1,3}([.,]\d{3})+$/.test(x)) return +x.replace(/[.,]/g, ""); return /^\d+(\.\d+)?$/.test(x) ? +x : NaN; };
+/* Text helpers:
+    uid: a short random id for a new site, bin or alert;
+    t(es, en): picks the Spanish or English text by the chosen language; li: 0 for Spanish, 1 for English (index into [es, en] pairs). */
+const uid = () => Math.random().toString(36).slice(2, 9);
+const t = (es, en) => S.lang === "es" ? es : en;
+const li = () => S.lang === "es" ? 0 : 1;
+
+/* ===== State ===== */
+function sample(){
+  return {v:1, sv:3, demo:true, lang:"es", name:"", phone:"",
+    states:[{code:"NE", region:"East"}],
+    notif:{price:true, temp:true, wxRain:true, wxSnow:true, wxWind:true, wxTornado:true, wxTemp:true, wxChange:true, offline:true, elev:false, wait:false, push:true, sms:false, daily:"am", quiet:true, hot:70, rise:3},
+    sites:[{id:"s1", name:"Finca Norte", town:"Columbus, NE", lat:null, lon:null},{id:"s2", name:"Finca Schuyler", town:"Schuyler, NE", lat:null, lon:null}],
+    bins:[{id:"b1", site:"s1", name:"Silo 1", cap:15000, bu:12000, cables:1, per:8},
+          {id:"b2", site:"s1", name:"Silo 2", cap:20000, bu:15000, cables:3, per:8},
+          {id:"b3", site:"s2", name:"Silo 3", cap:12000, bu:10000, cables:1, per:4}],
+    alerts:[{id:"a1", code:"NE", region:"East", dir:"up", price:4.10, on:true}],
+    favs:["adm-col"], mine:[], miles:{}, waits:[], haul:{}, bids:{}, seen:{}, zone:"", wxSeen:{}, svc:{s1:{plan:"estandar", n:2, oz:0, visited:true, bank:true}}};
+}
+/* empty: a blank farm (the sample's settings without its sites, bins, alerts or favorites). */
+const empty = () => ({...sample(), demo:false, sites:[], bins:[], alerts:[], favs:[]});
+/* true while nothing in the profile has been made the farmer's own */
+/* compare by content: the database may hand back object keys in another order */
+const stable = v => JSON.stringify(v, (k, o) => o && typeof o === "object" && !Array.isArray(o) ? Object.fromEntries(Object.keys(o).sort().map(n => [n, o[n]])) : o);
+/* untouched(p): true when profile p is still exactly the sample farm (nothing the farmer typed would be lost by replacing it). */
+const untouched = p => { const x = sample(), pick = o => stable([o.name, o.phone || "", o.states, o.sites, o.bins, o.alerts, o.favs, o.mine, o.waits, o.haul || {}, o.bids || {}, o.svc || {}, o.zone || ""]); return pick(p) === pick(x); };
+/* "start with my farm": drop only the sample items the farmer never changed */
+function withoutSample(p){
+  const x = sample(), same = (a, list) => list.some(b => stable(a) === stable(b));
+  const bins = p.bins.filter(b => !same(b, x.bins)), alerts = p.alerts.filter(a => !same(a, x.alerts));
+  const sites = p.sites.filter(s => !same(s, x.sites) || bins.some(b => b.site === s.id));
+  const svc = Object.fromEntries(Object.entries(p.svc || {}).filter(([k, o]) => sites.some(s => s.id === k) && !(x.svc[k] && stable(o) === stable(x.svc[k]))));
+  return {...p, demo:false, bins, alerts, sites, svc, favs:p.favs.filter(f => !x.favs.includes(f))};
+}
+/* accept only a saved profile with the expected shape */
+function clean(d){
+  if (!d || typeof d !== "object" || d.v !== 1) return null;
+  const base = empty();
+  const out = {...base, ...d, notif:{...base.notif, ...(d.notif || {})}};
+  for (const k of ["states","sites","bins","alerts","favs","mine","waits"]) if (!Array.isArray(out[k])) out[k] = base[k];
+  if (!out.states.length) out.states = base.states;
+  for (const k of ["miles","haul","bids","svc","seen","wxSeen"]) if (!out[k] || typeof out[k] !== "object") out[k] = {};
+  delete out.plus;
+  out.svc = Object.fromEntries(Object.entries(out.svc).filter(([, o]) => o && typeof o.plan === "string" && o.n >= 1 && o.n <= 30));
+  if (out.demo && !(d.sv >= 2) && !Object.keys(out.svc).length) out.svc = sample().svc;
+  for (const o of Object.values(out.svc)){
+    o.oz = Number.isInteger(o.oz) && o.oz > 0 ? Math.min(o.oz, o.n) : 0;
+    if (o.paused && !o.failedAt) o.failedAt = 1;
+    delete o.paused;
+    if (o.failedAt !== undefined && !(o.failedAt > 0)) delete o.failedAt;
+  }
+  /* version 3: the alert limit went from 50 to 70 °F, the same number the farm hub uses */
+  if (!(d.sv >= 3) && +out.notif.hot === 50) out.notif.hot = 70;
+  out.notif.hot = Math.min(100, Math.max(35, +out.notif.hot || 70));
+  out.notif.rise = Math.min(20, Math.max(1, +out.notif.rise || 3));
+  /* numbers that are drawn or counted over must be small whole numbers */
+  const count = (v, max, dflt) => Number.isInteger(+v) && v >= 1 ? Math.min(max, +v) : dflt;
+  out.bins = out.bins.filter(b => b && typeof b === "object").map(b => ({...b, cables:count(b.cables, 8, 1), per:count(b.per, 8, 8)}));
+  out.sv = 3;
+  delete out.arm;
+  return out;
+}
+const KEY = "kw-app-v1";
+const local = { ok:true, get(){ try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch(e){ return null; } }, set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); this.ok = true; } catch(e){ this.ok = false; } } };
+const stored = local.get();
+let S = stored || sample();
+/* a phone with nothing of its own must never overwrite the profile kept in the account */
+const fresh = !stored || untouched(stored);
+
+const ui = {tab:"home", code:null, sheet:null, sim:"ok", note:"", arm:"", armed:"", map:false, wx:false, wxSet:false};
+const TABS = ["home","prices","elev","bins","me"];
+
+/* Saving: this browser at once; the Claude account (private per person) when available */
+let doc = null, dirty = false, timer, writing = false, connecting = false, cloud = "local";
+/* save: keeps the profile on this device right away and marks it to be copied to the account (push) a moment later. */
+function save(){
+  S.saved = Date.now();
+  local.set(S);
+  dirty = true;
+  clearTimeout(timer);
+  timer = setTimeout(push, 700);
+}
+/* push: copies the profile to the farmer's Claude account storage when connected and something changed.
+   On failure it marks the profile dirty again so the next try sends it. */
+async function push(){
+  if (!doc || writing || !dirty) return;
+  writing = true; dirty = false;
+  try { await doc.set(JSON.parse(JSON.stringify(S))); cloud = "account"; }
+  catch(e){ cloud = "failed"; dirty = true; }
+  writing = false;
+  if (dirty && cloud !== "failed") push();
+  if (ui.tab === "me" && !ui.sheet && !typing()) render();
+}
+/* connect: opens the account storage that claude.ai offers (window.claude), loads the saved profile
+   and the shared weather document. Outside claude.ai there is none, and the app works from this device only. */
+async function connect(){
+  if (doc || connecting) return;
+  connecting = true;
+  try {
+    if (!window.claude?.use) return;
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if (db){ wxRef = db.doc("wx/latest"); loadWx(); }
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    const ref = db.doc("data/users/" + id + "/app");
+    const snap = await ref.get();
+    const saved = snap.exists ? clean(JSON.parse(JSON.stringify(snap.data()))) : null;
+    doc = ref;
+    if (saved && ((fresh && !untouched(saved)) || (saved.saved || 0) > (S.saved || 0))){
+      if (fresh && S.saved) saved.lang = S.lang;
+      S = saved; dirty = false; clearTimeout(timer); local.set(S); cloud = "account"; if (!ui.sheet) render();
+    }
+    else if (dirty || S.saved) { dirty = true; push(); }
+    else { cloud = "account"; if (ui.tab === "me" && !ui.sheet) render(); }
+  } catch(e){ cloud = "failed"; }
+  finally { connecting = false; }
+}
+
+/* ===== Time (elevators are on Central time) ===== */
+function now(){
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone:"America/Chicago", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const date = `${p.year}-${p.month}-${p.day}`;
+  return {date, dow:new Date(date + "T00:00:00Z").getUTCDay(), min:(+p.hour % 24)*60 + +p.minute, hour:+p.hour % 24};
+}
+/* dated hours (a company posts only one week) stop meaning anything after their last day */
+const lastDay = e => Object.keys(e.dates).sort().pop();
+/* Elevator hours helpers:
+    expired: the hours are posted by date and the last date has passed; noDates: posted by date but none listed;
+    clock(minutes): 390 -> "6:30 a.m." (or "6:30 AM" in English). */
+const expired = e => !!e.dates && lastDay(e) < now().date;
+const noDates = e => !!e.dates && !Object.keys(e.dates).length;
+const clock = m => { const h = Math.floor(m/60), mm = String(m % 60).padStart(2, "0"); const h12 = h % 12 || 12; return `${h12}:${mm} ${h < 12 ? t("a.m.","AM") : t("p.m.","PM")}`; };
+const DAYS = [["Dom","Sun"],["Lun","Mon"],["Mar","Tue"],["Mié","Wed"],["Jue","Thu"],["Vie","Fri"],["Sáb","Sat"]];
+/* status(e): whether elevator e is open now. Returns {k, slot}: k is open, closed, holiday (weekly hours may not apply),
+   old (posted dates ran out), nodate (today not posted) or none (no hours); slot is today's [open, close] in minutes,
+   and later:true means it opens later today. */
+function status(e){
+  const n = now();
+  let slot;
+  if (noDates(e)) return {k:"none"};
+  if (e.dates){ if (expired(e)) return {k:"old"}; if (!(n.date in e.dates)) return {k:"nodate"}; slot = e.dates[n.date]; }
+  else if (e.hrs){ if (HOLIDAYS.includes(n.date.slice(5)) && !e.own) return {k:"holiday", slot:e.hrs[n.dow]}; slot = e.hrs[n.dow]; }
+  else return {k:"none"};
+  if (!slot) return {k:"closed"};
+  return n.min >= slot[0] && n.min < slot[1] ? {k:"open", slot} : {k:"closed", slot, later:n.min < slot[0]};
+}
+/* statusTag(e): the colored tag (Open / Closed / Opens at ...) shown on an elevator card. */
+function statusTag(e){
+  const s = status(e), office = e.kind === "off";
+  if (s.k === "open") return `<span class="tag open">${office ? t("Oficina abierta","Office open") : t("Abierto","Open")} · ${t("cierra","closes")} ${clock(s.slot[1])}</span>`;
+  if (s.k === "closed") return `<span class="tag closed">${office ? t("Oficina cerrada","Office closed") : t("Cerrado","Closed")}${s.later ? ` · ${t("abre","opens")} ${clock(s.slot[0])}` : s.slot ? t(" por hoy"," for the day") : t(" hoy"," today")}</span>`;
+  if (s.k === "old") return `<span class="tag warn">${t("Horario vencido: llame","Hours out of date: call")}</span>`;
+  if (s.k === "nodate") return `<span class="tag">${t("Sin horario para hoy: llame","No hours for today: call")}</span>`;
+  if (s.k === "holiday") return `<span class="tag warn">${t("Feriado: llame antes","Holiday: call first")}</span>`;
+  return `<span class="tag">${t("Sin horario publicado","No posted hours")}</span>`;
+}
+/* when somebody last read the company's page; a daily routine moves this date */
+function checkedLine(e){
+  if (e.own || !e.checked) return "";
+  const day = new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {day:"numeric", month:"short", timeZone:"UTC"}).format(new Date(e.checked));
+  const has = e.hrs || (e.dates && !noDates(e)), old = daysOld(e.checked) > 2;
+  const text = has ? t(`Horario revisado: ${day}`, `Hours checked: ${day}`) : t(`Revisado ${day}: no publican horario`, `Checked ${day}: no hours posted`);
+  return old ? `<span class="tag warn">${text} · ${t("confirme","confirm")}</span>` : `<span class="tiny">${text}</span>`;
+}
+/* hoursText(e): the posted hours written out for the card, grouping days with the same hours. */
+function hoursText(e){
+  if (noDates(e)) return t("No publican horario. Llame.","No hours posted. Call.");
+  if (expired(e)) return t("El horario publicado ya venció. Llame.","The posted hours are out of date. Call.");
+  if (e.dates){
+    const fmt = new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {weekday:"short", month:"short", day:"numeric", timeZone:"UTC"});
+    return Object.entries(e.dates).map(([d, s]) => `${fmt.format(new Date(d))}: ${s ? clock(s[0]) + " – " + clock(s[1]) : t("cerrado","closed")}`).join("<br>");
+  }
+  if (!e.hrs) return t("No publican horario. Llame.","No hours posted. Call.");
+  const groups = [];
+  [1,2,3,4,5,6,0].forEach(d => {
+    const s = e.hrs[d], key = s ? s.join("-") : "x", last = groups[groups.length - 1];
+    if (last && last.key === key) last.to = d; else groups.push({key, s, from:d, to:d});
+  });
+  return groups.map(g => `${DAYS[g.from][li()]}${g.to !== g.from ? "–" + DAYS[g.to][li()] : ""}: ${g.s ? clock(g.s[0]) + " – " + clock(g.s[1]) : t("cerrado","closed")}`).join("<br>");
+}
+
+/* ===== Places and distance ===== */
+const allElev = () => ELEV.concat(S.mine);
+/* Distance helpers:
+    elevName: the elevator's name in the chosen language; sitePos: [lat, lon] of a bin site (its own point, or its town's);
+    curSite: the bin site selected for distances (the first one if none). */
+const elevName = e => S.lang === "en" && e.en ? e.en : e.name;
+const sitePos = s => s && Number.isFinite(s.lat) && Number.isFinite(s.lon) ? [s.lat, s.lon] : s && TOWNS[s.town] || null;
+const curSite = () => S.sites.find(s => s.id === S.siteSel) || S.sites[0];
+/* straight(a, b): straight-line miles between two [lat, lon] points (haversine formula, Earth radius 3,958.8 mi). */
+function straight(a, b){
+  const r = x => x*Math.PI/180, dLat = r(b[0]-a[0]), dLon = r(b[1]-a[1]);
+  const h = Math.sin(dLat/2)**2 + Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLon/2)**2;
+  return 2*3958.8*Math.asin(Math.sqrt(h));
+}
+/* dist(e, site): miles from a bin site to an elevator. Uses the farmer's own figure if they typed one ({mine:true}),
+   otherwise the straight line. null when a point is missing. */
+function dist(e, site){
+  if (!site) return null;
+  const own = S.miles[e.id + "|" + site.id];
+  if (own) return {mi:own, mine:true};
+  const a = sitePos(site), b = e.at || TOWNS[e.town + ", NE"] || TOWNS[e.town];
+  return a && b ? {mi:straight(a, b), mine:false} : null;
+}
+/* distText: the distance as words for the card ("≈ 12 mi straight line", or the farmer's own figure). */
+function distText(e, site){
+  const d = dist(e, site);
+  if (!d) return t("distancia sin dato","distance unknown");
+  if (d.mine) return `${+d.mi.toFixed(1)} mi ${t("(su dato)","(your figure)")}`;
+  return d.mi < 3 ? t("menos de 3 mi en línea recta","under 3 mi straight line") : `≈ ${num(d.mi)} mi ${t("en línea recta","straight line")}`;
+}
+/* mapUrl(e): a Google Maps directions link from the selected bin site to the elevator. */
+function mapUrl(e){
+  const s = curSite(), p = s && Number.isFinite(s.lat) ? `&origin=${s.lat},${s.lon}` : "";
+  return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(e.addr || e.name + " " + e.town) + p;
+}
+/* sorted: all elevators, favorites first, then the closest to the selected bin site. */
+const sorted = () => { const s = curSite(); return allElev().slice().sort((a, b) => (S.favs.includes(b.id) - S.favs.includes(a.id)) || ((dist(a, s)?.mi ?? 1e9) - (dist(b, s)?.mi ?? 1e9))); };
+
+/* Wait times: nobody publishes them, so these are made-up examples */
+function sampleWait(e){
+  const n = now(); let h = 0;
+  for (const c of e.id) h = (h*31 + c.charCodeAt(0)) % 997;
+  return 10 + (h + n.hour*7) % 7 * 5;
+}
+/* waitLine(e): the line under an elevator with the last wait time the farmer noted there, if any. */
+function waitLine(e){
+  const mine = S.waits.filter(w => w.elev === e.id).sort((a, b) => b.at - a.at)[0];
+  if (mine){
+    const when = new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZone:"America/Chicago"}).format(mine.at);
+    return `${t("Espera que usted anotó","Wait you logged")}: <b>${num(mine.min)} min</b> <span class="tiny">${when}</span>`;
+  }
+  if (e.own) return `<span class="tiny">${t("Espera: sin dato","Wait: no data")}</span>`;
+  return `${status(e).k === "open" ? t("Espera","Wait") : t("Espera normal cuando abre","Usual wait when open")}: <b>~${sampleWait(e)} min</b> <span class="tag sample">${t("ejemplo","example")}</span>`;
+}
+
+/* ===== Prices ===== */
+const stateOf = code => STATES.find(s => s.code === code);
+/* regionOf(code, region): the price row of a state's region: the one asked for, else the state's home region, else the first. */
+function regionOf(code, region){
+  const s = stateOf(code);
+  if (!s || !s.regions.length) return null;
+  return s.regions.find(r => r[1] === region) || s.regions.find(r => r[1] === s.home) || s.regions[0];
+}
+/* Price helpers:
+    primary: the farmer's main state and region with their price row; dateText: "28 de diciembre de 2026";
+    daysOld: how many days ago a date was. */
+const primary = () => { const p = S.states[0]; return {p, s:stateOf(p.code) || STATES[0], r:regionOf(p.code, p.region)}; };
+const dateText = iso => new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {day:"numeric", month:"long", year:"numeric", timeZone:"UTC"}).format(new Date(iso));
+const daysOld = iso => Math.round((Date.parse(now().date) - Date.parse(iso)) / 864e5);
+/* ageTag(iso): tag that says how old the price is ("from today", "3 days old"); it turns yellow after 4 days. */
+function ageTag(iso){
+  const d = daysOld(iso);
+  const text = d <= 0 ? t("de hoy","from today") : d === 1 ? t("de ayer","from yesterday") : t(`de hace ${d} días`, `${d} days old`);
+  return `<span class="tag${d > 4 ? " warn" : ""}">${t("Precio","Price")} ${text}</span>`;
+}
+/* More price helpers:
+    range: a region's price range as text ("$4.22–4.63"); basis: cents with a sign ("−16", "+25");
+    reached: whether a price alert's target was met; totalBu: bushels in all the farmer's bins. */
+const range = r => r[2] === r[3] ? `$${cents(r[2])}` : `$${cents(r[2])}–${cents(r[3])}`;
+const basis = n => n < 0 ? "−" + -n : n > 0 ? "+" + n : "0";
+const reached = (a, price) => a.dir === "up" ? price >= a.price - 1e-9 : price <= a.price + 1e-9;
+const totalBu = () => S.bins.reduce((a, b) => a + (+b.bu || 0), 0);
+/* hits: the price alerts that are on and whose target the current price has reached. */
+function hits(){
+  if (!S.notif.price) return [];
+  return S.alerts.filter(a => a.on).map(a => ({a, s:stateOf(a.code), r:regionOf(a.code, a.region)}))
+    .filter(x => x.r && reached(x.a, x.r[6]));
+}
+
+/* ===== Sensor readings (example only) ===== */
+function readings(b, before){
+  let seed = 0; for (const c of b.id) seed = (seed*33 + c.charCodeAt(0)) % 101;
+  const cols = [];
+  for (let c = 0; c < b.cables; c++){
+    const col = [];
+    for (let i = 0; i < b.per; i++) col.push(36 - Math.round(i*5/Math.max(1, b.per - 1)) + (seed + c*3 + i) % 2);
+    cols.push(col);
+  }
+  if (isHotSim(b)){ const c = cols[0]; c[Math.floor(c.length/2)] = Math.max(74, S.notif.hot + 4) - (before ? 6 : 0); }
+  return cols;
+}
+/* example states: one bin with a hot spot, or one that stopped reporting */
+const hotTarget = () => { const live = S.bins.filter(alerting); return live[1] || live[0]; };
+/* Bin alarm helpers (sample data until real sensors report):
+    isHotSim / isDown: the "simulate" buttons on the Bins tab, to show what an alert looks like;
+    tempAlarm: a monitored bin is over the hot limit or rose too fast; offlineAlarm: a monitored bin stopped reporting (not in Basic);
+    co2: sample CO2 ppm; hottest: highest reading in a bin. */
+const isHotSim = b => ui.sim === "hot" && hotTarget()?.id === b.id;
+const isDown = b => ui.sim === "down" && S.bins.filter(alerting)[0]?.id === b.id;
+/* how much a sensor climbed since the report before */
+const rise = b => { const a = readings(b, true).flat(); return Math.max(0, ...readings(b).flat().map((v, i) => v - a[i])); };
+const tempAlarm = b => S.notif.temp && alerting(b) && !isDown(b) && (hottest(b) >= S.notif.hot || rise(b) >= S.notif.rise);
+const offlineAlarm = b => S.notif.offline && alerting(b) && isDown(b) && S.svc[b.site].plan !== "basico";
+const co2 = b => isHotSim(b) ? 1150 : 410 + [...b.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 40;
+const hottest = b => Math.max(...readings(b).flat());
+/* monitoring features open only with an active bank method, for as many bins as were hired */
+const monitored = b => { const o = S.svc[b.site]; return !!(o && o.bank) && S.bins.filter(x => x.site === b.site).indexOf(b) < o.n; };
+/* a failed monthly payment leaves alerts on for GRACE_DAYS, then pauses them */
+const GRACE_DAYS = 7;
+/* Monthly-fee helpers: when a payment fails the alerts keep working for GRACE_DAYS, then pause.
+    pauseAt: the moment they pause; isFailed / isPaused: state of that site's payment; pauseDay: that date as text;
+    paused / alerting: whether bin b's alerts are paused or working. */
+const pauseAt = o => o.failedAt + GRACE_DAYS*864e5;
+const isFailed = o => !!(o && o.bank && o.failedAt);
+const isPaused = o => isFailed(o) && Date.now() >= pauseAt(o);
+const pauseDay = o => new Date(pauseAt(o)).toLocaleDateString(li() ? "en-US" : "es-US", {day:"numeric", month:"long"});
+const paused = b => monitored(b) && isPaused(S.svc[b.site]);
+const alerting = b => monitored(b) && !isPaused(S.svc[b.site]);
+/* lockText(b): why a bin's numbers are hidden (no monitoring yet, waiting for the visit, the bank, or a failed payment). */
+function lockText(b){
+  const o = S.svc[b.site];
+  if (!o) return t("Las temperaturas y alertas se activan con el monitoreo.","Temperatures and alerts come with monitoring.");
+  if (!o.visited) return t("Se activan después de la visita, al poner su banco.","They turn on after the visit, once you add your bank.");
+  if (!o.bank) return t("Ponga su banco para activar temperaturas y alertas.","Add your bank to turn on temperatures and alerts.");
+  return t("Este silo no está en el monitoreo contratado.","This bin is not in your monitoring plan.");
+}
+
+/* ===== Paid service: silo monitoring (business plan v3: hub + price per bin + fan control) ===== */
+const PLANS = [
+  {id:"basico", n:["Básico","Basic"], hub:450, silo:550, fan:0, mo:6,
+   inc:[["Cable con 4 termómetros por silo","Alertas en la app"],["Cable with 4 sensors per bin","Alerts in the app"]]},
+  {id:"estandar", n:["Estándar","Standard"], hub:500, silo:650, fan:0, mo:10,
+   inc:[["Cable con 8 termómetros por silo","Alertas en la app y por mensaje de texto","Aviso de equipo caído"],["Cable with 8 sensors per bin","Alerts in the app and by text message","Device-offline warning"]]},
+  {id:"plus", n:["Plus","Plus"], hub:550, silo:850, fan:0, mo:15,
+   inc:[["Todo lo del Estándar","Sensor de CO₂ en cada silo (aguanta hasta -40 °F según el fabricante)","Sensor del aire de afuera y aviso de cuándo prender ventiladores","Reporte mensual y 1 visita al año"],["Everything in Standard","CO₂ sensor in every bin (rated down to -40 °F by the maker)","Outside air sensor and fan-on advice","Monthly report and 1 visit a year"]]},
+  {id:"excelente", n:["Excelente","Excellent"], hub:550, silo:850, fan:1500, mo:22,
+   inc:[["Todo lo del Plus","Control automático de ventiladores (lo conecta un electricista)","Soporte prioritario y 2 visitas al año"],["Everything in Plus","Automatic fan control (wired by a licensed electrician)","Priority support and 2 visits a year"]]}
+];
+/* Package helpers:
+    planOf: the package by id (Standard if unknown); quoteOf(p, n, oz): installation and monthly totals for n bins and oz ozone sensors;
+    perBin: sensors on the one cable per bin that the price includes; binsWord: "1 silo" / "4 silos"; priceLine: the quote as one line of text;
+    countAt: how many bins a site has. */
+const planOf = id => PLANS.find(p => p.id === id) || PLANS[1];
+const OZ = {sensor:1250, mo:8, small:1800, mid:2800};
+const quoteOf = (p, n, oz = 0) => ({inst:p.hub + p.silo*n + p.fan + OZ.sensor*oz, mo:p.mo*n + OZ.mo*oz});
+const perBin = p => p.id === "basico" ? 4 : 8;
+const binsWord = n => `${n} ${n === 1 ? t("silo","bin") : t("silos","bins")}`;
+const priceLine = (p, n, oz = 0) => { const q = quoteOf(p, n, oz); return `${money(q.inst)} ${t("de instalación","installation")} + ${money(q.mo)} ${t("al mes","a month")}`; };
+const countAt = site => S.bins.filter(b => b.site === site).length;
+/* svcCard(site): the monitoring card of a bin site on the Bins tab: offer to hire, or the hired package with its
+   state (visit pending, bank pending, active, payment failed) and its buttons. */
+function svcCard(site){
+  if (!site) return `<div class="card gold"><h3>${t("Monitoreo de silos","Bin monitoring")}</h3><p class="tiny">${t("Añada un lugar de silos para contratarlo.","Add a bin site to get it.")}</p></div>`;
+  const o = S.svc[site];
+  if (!o){
+    const n = countAt(site) || 4;
+    return `<div class="card gold"><h3>${t("Monitoreo de silos","Bin monitoring")}</h3>
+      <p class="tiny">${t("4 paquetes, desde","4 packages, from")} ${priceLine(PLANS[0], n)} (${binsWord(n)}, ${t("aproximado","approximate")}).</p>
+      <button type="button" class="btn main full" data-act="hire" data-v="${esc(site)}">${t("Contratar monitoreo","Get monitoring")}</button></div>`;
+  }
+  const p = planOf(o.plan), q = quoteOf(p, o.n, o.oz), v = esc(site);
+  const off = isPaused(o), grace = isFailed(o) && !off;
+  const state = off ? t("Alertas pausadas","Alerts paused") : grace ? t("Falló el pago","Payment failed") : o.bank ? t("Activo","Active") : o.visited ? t("Falta su banco","Bank needed") : t("Visita pendiente","Visit pending");
+  const text = off ? t(`Falló el pago y pasaron ${GRACE_DAYS} días. Las alertas están pausadas y las temperaturas se ven como ???? hasta actualizar su banco. El equipo se queda instalado; revise sus silos mientras tanto.`,`The payment failed and ${GRACE_DAYS} days went by. Alerts are paused and temperatures show as ???? until you update your bank. The equipment stays installed; check your bins in the meantime.`)
+    : grace ? t(`Falló el pago de la mensualidad. Las alertas siguen hasta el ${pauseDay(o)}; si para entonces no actualiza su banco, se pausan y se esconden las temperaturas.`,`The monthly payment failed. Alerts stay on until ${pauseDay(o)}; if you haven't updated your bank by then, they pause and temperatures are hidden.`)
+    : o.bank ? `${money(q.mo)} ${t("al mes, con el banco conectado.","a month, bank connected.")}`
+    : o.visited ? `${t("Precio confirmado en la visita","Price confirmed at the visit")}: ${money(q.mo)} ${t("al mes. La instalación","a month. Installation")} (${money(q.inst)}) ${t("se paga aparte, fuera de la app.","is paid separately, outside the app.")}`
+    : `${priceLine(p, o.n, o.oz)}. ${t("Precio aproximado, sujeto a cambios a partir de la visita. Hoy no se paga nada.","Approximate price, subject to change after the visit. Nothing is paid today.")}`;
+  const main = off ? `<button type="button" class="btn small main" data-act="bank" data-v="${v}">${t("Actualizar banco","Update bank")}</button>`
+    : grace ? `<button type="button" class="btn small main" data-act="bank" data-v="${v}">${t("Actualizar banco","Update bank")}</button><button type="button" class="btn small" data-act="payLate" data-v="${v}">${t(`Simular que pasaron ${GRACE_DAYS} días`,`Simulate ${GRACE_DAYS} days passing`)}</button>`
+    : o.bank ? `<button type="button" class="btn small" data-act="bank" data-v="${v}">${t("Cambiar banco","Change bank")}</button><button type="button" class="btn small" data-act="hire" data-v="${v}">${t("Cambiar paquete","Change package")}</button><button type="button" class="btn small" data-act="payFail" data-v="${v}">${t("Simular pago fallido","Simulate failed payment")}</button>`
+    : o.visited ? `<button type="button" class="btn small main" data-act="bank" data-v="${v}">${t("Poner mi banco","Add my bank")}</button><button type="button" class="btn small" data-act="hire" data-v="${v}">${t("Cambiar paquete","Change package")}</button>`
+    : `<button type="button" class="btn small main" data-act="visited" data-v="${v}">${t("Simular visita hecha","Simulate visit done")}</button><button type="button" class="btn small" data-act="hire" data-v="${v}">${t("Cambiar paquete","Change package")}</button>`;
+  const here = S.bins.filter(b => b.site === site), left = here.length - o.n;
+  const extra = [];
+  if (left > 0) extra.push(left === 1 ? t("Un silo de este lugar queda sin monitoreo.","One bin at this site is not monitored.") : t(`${left} silos de este lugar quedan sin monitoreo.`, `${left} bins at this site are not monitored.`));
+  if (here.slice(0, o.n).some(b => b.cables*b.per > perBin(p))) extra.push(t(`El precio cuenta un cable de ${perBin(p)} termómetros por silo; los cables o sensores de más se cotizan en la visita.`, `The price counts one ${perBin(p)}-sensor cable per bin; extra cables or sensors are quoted at the visit.`));
+  if (o.oz) extra.push(t(`Incluye sensor de ozono en ${binsWord(o.oz)}.`, `Includes an ozone sensor on ${binsWord(o.oz)}.`));
+  return `<div class="card gold"><span class="tag sample">${t("ejemplo","example")}</span> <span class="tag${off ? " closed" : o.bank && !grace ? "" : " warn"}">${state}</span>
+    <h3 style="margin:8px 0 4px">${t("Monitoreo","Monitoring")} ${esc(p.n[li()])} · ${binsWord(o.n)}</h3>
+    <p class="tiny">${text}</p>${extra.map(x => `<p class="tiny">${x}</p>`).join("")}
+    ${o.bank && (p.id === "plus" || p.id === "excelente") ? `<button type="button" class="btn small full" data-act="report" data-v="${v}" style="margin-bottom:8px">${t("Ver reporte del mes (ejemplo)","See the monthly report (example)")}</button>` : ""}
+    <div class="btns">${main}<button type="button" class="btn small" data-act="unhire" data-v="${v}">${ui.armed === "unhire:" + site ? t("Toque otra vez para quitarlo","Tap again to remove it") : t("Quitar monitoreo (ejemplo)","Remove monitoring (example)")}</button></div></div>`;
+}
+/* bankSheet: the sheet where the farmer enters the bank for the monthly fee (example only: no real payment). */
+function bankSheet(){
+  const {site} = ui.sheet, o = S.svc[site], p = planOf(o.plan), place = S.sites.find(s => s.id === site);
+  return `<div class="row"><h3 id="sheetT">${t("Banco para la mensualidad","Bank for the monthly fee")}</h3><button type="button" class="btn small" data-act="close">${t("Cerrar","Close")}</button></div>
+    <p><b>${money(quoteOf(p, o.n, o.oz).mo)} ${t("al mes","a month")}</b><br><span class="tiny">${esc(p.n[li()])} · ${binsWord(o.n)}${place ? " · " + esc(place.name) : ""}</span></p>
+    <p style="margin-top:8px">${t("En la app real aquí se abre el formulario seguro del procesador de pagos (por ejemplo, Stripe). El número de cuenta se escribe allí: KeepWatch no lo guarda.","In the real app the payment processor's secure form opens here (for example, Stripe). The account number is typed there: KeepWatch doesn't store it.")}</p>
+    ${ui.sheet.changed ? `<div class="msg" role="status" style="margin:12px 0"><b>${t("Banco cambiado (ejemplo).","Bank changed (example).")}</b></div>` : ""}
+    <button type="button" class="btn main full" data-act="bankOn">${isFailed(o) ? t("Simular banco actualizado","Simulate updating the bank") : o.bank ? t("Simular cambio de banco","Simulate changing banks") : t("Simular banco conectado","Simulate connecting a bank")}</button>
+    ${o.bank ? `<button type="button" class="btn danger full" data-act="bankOff">${ui.arm === "bankOff" ? t("Toque otra vez: se bloquean las temperaturas","Tap again: temperatures lock") : t("Quitar el banco y bloquear","Remove bank and lock")}</button>` : ""}
+    <p class="tiny" style="margin-top:8px">${t("Puede poner el banco después de la visita. El primer cobro mensual es cuando los sensores queden instalados.","You can add the bank after the visit. The first monthly charge is once the sensors are installed.")}</p>
+    <p class="tiny" style="margin-top:8px">${t(`Si un pago falla, tiene ${GRACE_DAYS} días antes de que se pausen las alertas y se escondan las temperaturas.`,`If a payment fails, you have ${GRACE_DAYS} days before alerts pause and temperatures are hidden.`)}</p>
+    <p class="tiny" style="margin-top:8px">${t("Ejemplo: no se pide ningún número de cuenta y no se cobra nada.","Example: no account number is asked for and nothing is charged.")}</p>`;
+}
+/* hireCount: bins typed in the hire sheet (1 to 30, else 0); hireOz: ozone sensors typed, never more than the bins. */
+const hireCount = () => { const n = Number(ui.sheet.n); return Number.isInteger(n) && n >= 1 && n <= 30 ? n : 0; };
+const hireOz = () => Math.max(0, Math.min(Math.round(Number(ui.sheet.oz)) || 0, hireCount()));
+/* hireTotal: the installation and monthly totals shown at the bottom of the hire sheet. */
+function hireTotal(){
+  const n = hireCount(), p = planOf(ui.sheet.plan), q = n ? quoteOf(p, n, hireOz()) : null;
+  return `<div class="row"><span>${t("Instalación (una vez)","Installation (once)")}</span><span class="mid">${q ? money(q.inst) : "—"}</span></div>
+    <div class="row"><span>${t("Mensualidad","Monthly fee")}</span><span class="mid">${q ? money(q.mo) : "—"}</span></div>`;
+}
+/* updateHire: refreshes each package's price line and the totals while the farmer types in the hire sheet. */
+function updateHire(){
+  const n = hireCount();
+  for (const p of PLANS) if ($("pp-" + p.id)) $("pp-" + p.id).textContent = n ? priceLine(p, n, hireOz()) : "—";
+  if ($("hireTotal")) $("hireTotal").innerHTML = hireTotal();
+}
+/* stepper: a number box with − and + buttons; notGuaranteed: the line that says the system warns but does not guarantee the grain. */
+const stepper = (id, value, min) => `<div class="step"><button type="button" class="btn" data-act="step" data-for="${id}" data-v="-1" aria-label="−1">−</button><input type="number" id="${id}" min="${min}" max="30" value="${esc(value)}" inputmode="numeric"><button type="button" class="btn" data-act="step" data-for="${id}" data-v="1" aria-label="+1">+</button></div>`;
+const notGuaranteed = () => t("El sistema avisa; no garantiza el grano. Revise sus silos.","The system warns you; it does not guarantee your grain. Check your bins.");
+/* hireSheet: the sheet to hire or change monitoring for a bin site (package, bins, ozone, contact), and its thank-you screen. */
+function hireSheet(){
+  const {site} = ui.sheet, place = S.sites.find(s => s.id === site), old = S.svc[site];
+  const head = `<div class="row"><h3 id="sheetT">${(ui.sheet.done ? ui.sheet.change : old) ? t("Cambiar el monitoreo","Change monitoring") : t("Contratar monitoreo","Get monitoring")}</h3><button type="button" class="btn small" data-act="close">${t("Cerrar","Close")}</button></div>`;
+  if (ui.sheet.done){
+    const o = S.svc[site], p = planOf(o.plan), q = quoteOf(p, o.n, o.oz);
+    const line = `<p class="tiny">${esc(p.n[li()])} · ${binsWord(o.n)}${o.oz ? " · " + t("ozono","ozone") + " " + o.oz : ""}${place ? " · " + esc(place.name) : ""}. ${t("Precio aproximado, sujeto a cambios a partir de la visita.","Approximate price, subject to change after the visit.")}</p>`;
+    if (ui.sheet.change) return head + `<div class="msg" role="status"><b>${t("Cambio guardado (ejemplo).","Change saved (example).")}</b></div>
+      <p style="margin-top:10px">${t("Nueva mensualidad","New monthly fee")}: <b>${money(q.mo)}</b>. ${t("Si hace falta más equipo, lo confirmamos en una visita.","If more equipment is needed, we confirm it on a visit.")}</p>${line}
+      <button type="button" class="btn main full" data-act="close">${t("Listo","Done")}</button>`;
+    return head + `<div class="msg" role="status"><b>${t("Esto es un ejemplo: no se envió ninguna solicitud.","This is an example: no request was sent.")}</b></div>
+      <ol style="padding-left:20px;margin:12px 0"><li>${t("Visitamos su granja y confirmamos el precio.","We visit your farm and confirm the price.")}</li>
+      <li>${t("Paga la instalación una vez, fuera de la app","You pay installation once, outside the app")} (≈ ${money(q.inst)}).</li>
+      <li>${t("Pone su banco aquí y se abre el monitoreo","You add your bank here and monitoring opens")} (≈ ${money(q.mo)} ${t("al mes","a month")}).</li>
+      <li>${t("Instalamos los cables con el silo vacío, de mayo a agosto. Ahí empieza el primer cobro mensual.","We install the cables in the empty bin, May to August. The first monthly charge starts then.")}</li></ol>
+      ${line}<button type="button" class="btn main full" data-act="close">${t("Listo","Done")}</button>`;
+  }
+  const n = hireCount();
+  return head + `<form id="form" novalidate>
+    <label for="f-n">${t("¿Cuántos silos?","How many bins?")}${place ? " · " + esc(place.name) : ""}</label>
+    ${stepper("f-n", ui.sheet.n, 1)}
+    <fieldset class="plans"><legend>${t("Paquete","Package")}</legend>${PLANS.map(p => `<label class="pk" for="p-${p.id}"><input type="radio" name="plan" id="p-${p.id}" value="${p.id}"${p.id === ui.sheet.plan ? " checked" : ""}><span><b>${esc(p.n[li()])}</b><span class="tiny" id="pp-${p.id}">${n ? priceLine(p, n, hireOz()) : "—"}</span><ul class="tiny">${p.inc[li()].map(x => `<li>${esc(x)}</li>`).join("")}</ul></span></label>`).join("")}</fieldset>
+    <label for="f-oz">${t("Sensor de ozono: ¿en cuántos silos? (0 = ninguno)","Ozone sensor: on how many bins? (0 = none)")}</label>
+    ${stepper("f-oz", ui.sheet.oz, 0)}
+    <p class="tiny">${t(`${money(OZ.sensor)} por silo + ${money(OZ.mo)} al mes.`, `${money(OZ.sensor)} per bin + ${money(OZ.mo)} a month.`)}</p>
+    <div class="card" id="hireTotal">${hireTotal()}</div>
+    <p class="tiny">${t("Precio aproximado, sujeto a cambios a partir de la visita.","Approximate price, subject to change after the visit.")} ${t("Cuenta un cable por silo. No incluye el impuesto de venta (7% en Columbus). Los cables solo se instalan con el silo vacío, de mayo a agosto.","Counts one cable per bin. Sales tax not included (7% in Columbus). Cables can only be installed in an empty bin, May to August.")} ${notGuaranteed()}</p>
+    ${old?.visited ? "" : field("f-cname", t("Su nombre","Your name"), ui.sheet.name, 'type="text" maxlength="40" autocomplete="name"') + field("f-phone", t("Teléfono","Phone"), ui.sheet.phone, 'type="tel" maxlength="20" autocomplete="tel"')}
+    <p class="tiny">${t("Hoy no se paga nada. La instalación se paga después de la visita, fuera de la app; la mensualidad se pone aquí con su banco.","Nothing is paid today. Installation is paid after the visit, outside the app; the monthly fee is set up here with your bank.")}</p>
+    <p class="err" id="err" role="alert"></p>
+    <button type="submit" class="btn main full">${old?.visited ? t("Guardar el cambio (ejemplo)","Save the change (example)") : t("Pedir la visita (ejemplo)","Request the visit (example)")}</button>
+    <p class="tiny" style="margin-top:8px">${t("Ejemplo: no se cobra nada y no se envía ninguna solicitud.","Example: nothing is charged and no request is sent.")}</p></form>`;
+}
+
+/* ===== Farm visit request (nothing is sent in the prototype) ===== */
+const WANTS = [["mon","Monitoreo de silos","Bin monitoring"],["oz","Ozono","Ozone"],["all","Todo / no estoy seguro","All / not sure"]];
+/* visitSheet: the sheet to request a free farm visit (contact and best time), and its thank-you screen. */
+function visitSheet(){
+  const v = ui.sheet, head = `<div class="row"><h3 id="sheetT">${t("Pedir una visita","Request a farm visit")}</h3><button type="button" class="btn small" data-act="close">${t("Cerrar","Close")}</button></div>`;
+  if (v.done) return head + `<div class="msg" role="status"><b>${t("Gracias, ","Thanks, ")}${esc(S.name)}.</b><br>${esc(v.done)}</div>
+    <p class="tiny" style="margin-top:8px">${t("Esto es un prototipo: no se envió nada a nadie.","This is a prototype: nothing was sent to anyone.")}</p>
+    <button type="button" class="btn main full" data-act="close">${t("Listo","Done")}</button>`;
+  return head + `<p class="tiny">${t("En Nebraska la visita es gratis con la app. Fuera de Nebraska le confirmamos el costo antes de ir.","In Nebraska the visit is free with the app. Outside Nebraska we confirm any cost before we go.")}</p><form id="form" novalidate>`
+    + field("f-cname", t("Su nombre","Your name"), S.name, 'type="text" maxlength="40" autocomplete="name"')
+    + field("f-phone", t("Teléfono","Phone"), S.phone || "", 'type="tel" maxlength="20" autocomplete="tel"')
+    + `<label for="f-town">${t("Pueblo más cercano","Nearest town")}</label><select id="f-town">${Object.keys(TOWNS).map(k => `<option${k === (curSite()?.town || "Columbus, NE") ? " selected" : ""}>${k}</option>`).join("")}</select>`
+    + field("f-count", t("Número de silos","Number of bins"), S.bins.length || "", 'type="number" min="1" max="99" inputmode="numeric"')
+    + `<label for="f-want">${t("Me interesa","I'm interested in")}</label><select id="f-want">${WANTS.map(w => `<option value="${w[0]}"${w[0] === v.want ? " selected" : ""}>${t(w[1], w[2])}</option>`).join("")}</select>`
+    + `<label for="f-msg">${t("Algo más (opcional)","Anything else (optional)")}</label><textarea id="f-msg" maxlength="300"></textarea>`
+    + `<p class="err" id="err" role="alert"></p><button type="submit" class="btn main full">${t("Pedir la visita (ejemplo)","Request the visit (example)")}</button></form>`;
+}
+
+/* ===== Monthly report (Plus and Excellent), made from the example readings ===== */
+function reportSheet(){
+  const {site} = ui.sheet, o = S.svc[site], place = S.sites.find(s => s.id === site), {s, r} = primary();
+  const bins = S.bins.filter(b => b.site === site && monitored(b)), hide = isPaused(o);
+  const month = new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {month:"long", year:"numeric"}).format(new Date());
+  return `<div class="row"><h3 id="sheetT">${t("Reporte del mes","Monthly report")}</h3><button type="button" class="btn small" data-act="close">${t("Cerrar","Close")}</button></div>
+    <p class="tiny">${esc(place?.name || "")} · ${month} · <span class="tag sample">${t("ejemplo","example")}</span></p>
+    <ul class="list">${bins.map(b => `<li><span><b>${esc(b.name)}</b><br><span class="tiny">${num(b.bu)} bu${r ? " · " + money(b.bu*r[6]) : ""} · CO₂ ${hide ? "????" : num(co2(b)) + " ppm"}</span></span><span class="mid">${hide ? "????" : hottest(b) + " °F"}</span></li>`).join("") || `<li>${t("Sin silos monitoreados.","No monitored bins.")}</li>`}</ul>
+    <p class="tiny">${r ? t(`Valor con el precio de hoy de ${s.es}, ${r[0]}. `, `Value at today's price for ${s.en}, ${r[1]}. `) : ""}${t("Temperaturas y CO₂ de muestra: no hay sensores conectados.","Sample temperatures and CO₂: no sensors are connected.")}</p>`;
+}
+
+/* ===== Views ===== */
+function alertCards(){
+  let out = wxAlertCards();
+  for (const s of S.sites) if (isFailed(S.svc[s.id])){
+    const o = S.svc[s.id], off = isPaused(o);
+    out += `<div class="card hot"><span class="tag ${off ? "closed" : "warn"}">${off ? t("Alertas pausadas","Alerts paused") : t("Falló el pago","Payment failed")}</span> <span class="tag sample">${t("ejemplo","example")}</span>
+      <h3 style="margin:8px 0 4px">${esc(s.name)}: ${t("falló el pago","payment failed")}</h3><p>${off ? t("No recibirá alertas ni verá las temperaturas hasta actualizar su banco. Revise sus silos mientras tanto.","You won't get alerts or see temperatures until you update your bank. Check your bins in the meantime.") : t(`Actualice su banco antes del ${pauseDay(o)}. Ese día se pausan las alertas y se esconden las temperaturas.`,`Update your bank before ${pauseDay(o)}. That day alerts pause and temperatures are hidden.`)}</p>
+      <button type="button" class="btn small main" data-act="bank" data-v="${esc(s.id)}">${t("Actualizar banco","Update bank")}</button></div>`;
+  }
+  for (const b of S.bins.filter(tempAlarm)){
+    const m = hottest(b), up = rise(b), p = S.svc[b.site].plan;
+    out += `<div class="card hot"><span class="tag closed">${t("Temperatura","Temperature")}</span> <span class="tag sample">${t("ejemplo","example")}</span>
+      <h3 style="margin:8px 0 4px">${esc(b.name)}: ${m} °F</h3><p>${m >= S.notif.hot ? t(`Pasó su límite de ${S.notif.hot} °F.`, `Above your ${S.notif.hot} °F limit.`) : t("Subió rápido.","It rose fast.")}${up >= S.notif.rise ? " " + t(`Subió ${up} °F en un día.`, `Up ${up} °F in a day.`) : ""}${isHotSim(b) && (p === "plus" || p === "excelente") ? " " + t("CO₂ en 1,150 ppm.","CO₂ at 1,150 ppm.") : ""} ${t("Revise el silo con otra persona, nunca solo.","Check the bin with another person, never alone.")}</p>
+      <button type="button" class="btn small" data-act="tab" data-v="bins">${t("Ver el silo","See the bin")}</button></div>`;
+  }
+  for (const b of S.bins.filter(offlineAlarm)) out += `<div class="card gold"><span class="tag warn">${t("Equipo caído","Device offline")}</span> <span class="tag sample">${t("ejemplo","example")}</span>
+    <h3 style="margin:8px 0 4px">${esc(b.name)}: ${t("sin reporte hace 3 h","no report for 3 h")}</h3><p>${t("Puede ser la batería, la antena o un cable. Coordinamos la revisión.","It may be the battery, the antenna or a cable. We set up a check.")}</p>
+    <button type="button" class="btn small" data-act="tab" data-v="bins">${t("Ver el silo","See the bin")}</button></div>`;
+  for (const e of changedElevs()) out += `<div class="card gold"><span class="tag warn">${t("Horario","Hours")}</span>
+    <h3 style="margin:8px 0 4px">${t("Cambió el horario de","Hours changed at")} ${esc(elevName(e))}</h3>
+    <div class="btns"><button type="button" class="btn small main" data-act="elev" data-v="${esc(e.id)}">${t("Ver horario","See hours")}</button><button type="button" class="btn small" data-act="seen" data-v="${esc(e.id)}">${t("Ya lo vi","Got it")}</button></div></div>`;
+  for (const {a, s, r} of hits()){
+    const near = sorted()[0];
+    out += `<div class="card gold"><span class="tag warn">${t("Aviso de precio","Price alert")}</span>
+      <h3 style="margin:8px 0 4px">${esc(s[S.lang])} · ${esc(r[li()])}: $${cents(r[6])}</h3>
+      <p>${a.dir === "up" ? t("Llegó a su meta de","Reached your target of") : t("Bajó a su límite de","Dropped to your limit of")} $${cents(a.price)}.${totalBu() ? ` ${t("Sus","Your")} ${num(totalBu())} bu ≈ <b>${money(totalBu()*r[6])}</b>.` : ""}</p>
+      ${near ? `<p class="tiny">${t("Antes de salir, confirme el precio con el elevador.","Before you haul, confirm the price with the elevator.")} ${esc(elevName(near))} · ${esc(distText(near, curSite()))}</p><p>${statusTag(near)}</p>
+      <div class="btns">${near.tel ? `<a class="btn small main" href="tel:${esc(near.tel)}">${t("Llamar","Call")} ${esc(near.tel)}</a>` : ""}<button type="button" class="btn small" data-act="tab" data-v="elev">${t("Ver elevadores","See elevators")}</button></div>` : ""}</div>`;
+  }
+  return out;
+}
+
+/* ===== Favorite elevators whose hours changed since the farmer last saw them ===== */
+const hoursSnap = e => e.dates ? {d:e.dates} : {h:e.hrs || null};
+/* hoursChanged(e): true when a favorite elevator's hours differ from the ones the farmer last saw (S.seen).
+   For dated hours it compares only today and later dates. */
+function hoursChanged(e){
+  const old = S.seen[e.id];
+  if (!old) return false;
+  if (!!old.d !== !!e.dates) return true;
+  if (e.dates) return Object.keys(e.dates).some(k => k >= now().date && k in old.d && stable(e.dates[k]) !== stable(old.d[k]));
+  return stable(e.hrs || null) !== stable(old.h);
+}
+/* changedElevs: favorite elevators whose hours changed, when that notice is turned on. */
+const changedElevs = () => S.notif.elev ? allElev().filter(e => S.favs.includes(e.id) && hoursChanged(e)) : [];
+/* remember what is on screen now; kept on the phone without counting as an edit */
+function trackHours(){
+  let touched = false;
+  for (const e of allElev()) if (S.favs.includes(e.id) && !(S.notif.elev && hoursChanged(e)) && stable(S.seen[e.id]) !== stable(hoursSnap(e))){ S.seen[e.id] = hoursSnap(e); touched = true; }
+  if (touched) local.set(S);
+}
+
+/* ===== Weather: National Weather Service forecast saved in the app (data/clima.json, refreshed by the
+   GitHub workflow in actualizador/clima.py). A newer copy in the shared database (document wx/latest,
+   written only by the owner) or at DATA_URL replaces it without republishing the page. ===== */
+const WXZ = {columbus:"Columbus, NE", norfolk:"Norfolk, NE", fremont:"Fremont, NE", lincoln:"Lincoln, NE", york:"York, NE", grandisland:"Grand Island, NE", kearney:"Kearney, NE", northplatte:"North Platte, NE", beatrice:"Beatrice, NE", siouxcity:"Sioux City, IA", councilbluffs:"Council Bluffs, IA", desmoines:"Des Moines, IA", siouxfalls:"Sioux Falls, SD", salina:"Salina, KS"};
+/*DATOS:WXD:INICIO*/const WXD = {"at":"2026-12-24T10:42:00-06:00","z":{"columbus":{"u":"2026-12-24T10:36:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":30,"lo":13,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":10,"s1":18,"g":29},{"d":"2026-12-25","hi":52,"lo":26,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WSW","s0":7,"s1":11,"g":20},{"d":"2026-12-26","hi":43,"lo":21,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"NNW","s0":7,"s1":10,"g":17},{"d":"2026-12-27","hi":48,"lo":26,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"WSW","s0":5,"s1":11,"g":17}]},"norfolk":{"u":"2026-12-24T10:36:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":29,"lo":14,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":10,"s1":21,"g":36},{"d":"2026-12-25","hi":51,"lo":27,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"SSW","s0":5,"s1":10,"g":18},{"d":"2026-12-26","hi":43,"lo":23,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"NW","s0":5,"s1":9,"g":18},{"d":"2026-12-27","hi":48,"lo":28,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"S","s0":6,"s1":11,"g":20}]},"fremont":{"u":"2026-12-24T10:36:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":29,"lo":15,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":8,"s1":16,"g":28},{"d":"2026-12-25","hi":50,"lo":29,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WSW","s0":3,"s1":8,"g":16},{"d":"2026-12-26","hi":43,"lo":24,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"NNW","s0":3,"s1":7,"g":null},{"d":"2026-12-27","hi":48,"lo":29,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"SSE","s0":5,"s1":8,"g":16}]},"lincoln":{"u":"2026-12-24T10:36:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":31,"lo":15,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":9,"s1":17,"g":31},{"d":"2026-12-25","hi":51,"lo":28,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"SW","s0":5,"s1":11,"g":24},{"d":"2026-12-26","hi":44,"lo":24,"sky":"mix","rain":null,"snow":null,"pop":20,"dir":"N","s0":5,"s1":9,"g":20},{"d":"2026-12-27","hi":49,"lo":29,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"S","s0":5,"s1":10,"g":22}]},"york":{"u":"2026-12-24T07:01:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":31,"lo":16,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":10,"s1":20,"g":30},{"d":"2026-12-25","hi":51,"lo":28,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WSW","s0":10,"s1":15,"g":null},{"d":"2026-12-26","hi":44,"lo":22,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"NNW","s0":5,"s1":10,"g":null},{"d":"2026-12-27","hi":47,"lo":28,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":null,"s0":null,"s1":null,"g":null}]},"grandisland":{"u":"2026-12-24T07:01:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":32,"lo":18,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":10,"s1":20,"g":30},{"d":"2026-12-25","hi":54,"lo":29,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WSW","s0":10,"s1":15,"g":null},{"d":"2026-12-26","hi":45,"lo":23,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"NNW","s0":5,"s1":10,"g":null},{"d":"2026-12-27","hi":48,"lo":28,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":null,"s0":null,"s1":null,"g":null}]},"kearney":{"u":"2026-12-24T07:01:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":33,"lo":18,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":10,"s1":20,"g":30},{"d":"2026-12-25","hi":55,"lo":29,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WSW","s0":10,"s1":15,"g":20},{"d":"2026-12-26","hi":46,"lo":23,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"NNW","s0":5,"s1":10,"g":20},{"d":"2026-12-27","hi":49,"lo":28,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":null,"s0":null,"s1":null,"g":null}]},"northplatte":{"u":"2026-12-24T09:42:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":38,"lo":19,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"NW","s0":10,"s1":20,"g":30},{"d":"2026-12-25","hi":53,"lo":26,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"W","s0":5,"s1":15,"g":25},{"d":"2026-12-26","hi":47,"lo":18,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"NW","s0":5,"s1":15,"g":25},{"d":"2026-12-27","hi":49,"lo":24,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":null,"s0":null,"s1":null,"g":null}]},"beatrice":{"u":"2026-12-24T10:36:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":32,"lo":15,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":8,"s1":16,"g":26},{"d":"2026-12-25","hi":46,"lo":28,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"SW","s0":6,"s1":11,"g":20},{"d":"2026-12-26","hi":43,"lo":24,"sky":"mix","rain":null,"snow":null,"pop":20,"dir":"N","s0":5,"s1":10,"g":18},{"d":"2026-12-27","hi":47,"lo":30,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"S","s0":5,"s1":10,"g":18}]},"siouxcity":{"u":"2026-12-24T10:42:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":27,"lo":13,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":10,"s1":20,"g":35},{"d":"2026-12-25","hi":46,"lo":27,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"SSE","s0":5,"s1":5,"g":null},{"d":"2026-12-26","hi":41,"lo":21,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"NNW","s0":5,"s1":5,"g":null},{"d":"2026-12-27","hi":44,"lo":26,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":null,"s0":null,"s1":null,"g":null}]},"councilbluffs":{"u":"2026-12-24T10:36:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":29,"lo":15,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":7,"s1":15,"g":24},{"d":"2026-12-25","hi":44,"lo":29,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"SSW","s0":5,"s1":8,"g":null},{"d":"2026-12-26","hi":41,"lo":24,"sky":"cloud","rain":0,"snow":0,"pop":0,"dir":"N","s0":3,"s1":6,"g":null},{"d":"2026-12-27","hi":44,"lo":29,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"SSE","s0":5,"s1":8,"g":null}]},"desmoines":{"u":"2026-12-24T05:46:00-06:00","hz":[{"d":"2026-12-24","n":"Winter Weather Advisory"}],"days":[{"d":"2026-12-24","hi":22,"lo":12,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"W","s0":10,"s1":16,"g":28},{"d":"2026-12-25","hi":35,"lo":27,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"SSW","s0":5,"s1":9,"g":20},{"d":"2026-12-26","hi":35,"lo":18,"sky":"cloud","rain":0,"snow":0,"pop":0,"dir":"NNW","s0":5,"s1":5,"g":null},{"d":"2026-12-27","hi":33,"lo":22,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":null,"s0":null,"s1":null,"g":null}]},"siouxfalls":{"u":"2026-12-24T10:42:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":24,"lo":12,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":15,"s1":20,"g":35},{"d":"2026-12-25","hi":45,"lo":25,"sky":"cloud","rain":0,"snow":0,"pop":0,"dir":"S","s0":5,"s1":10,"g":null},{"d":"2026-12-26","hi":41,"lo":21,"sky":"partly","rain":0,"snow":0,"pop":0,"dir":"WNW","s0":5,"s1":10,"g":null},{"d":"2026-12-27","hi":43,"lo":26,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":null,"s0":null,"s1":null,"g":null}]},"salina":{"u":"2026-12-24T05:41:00-06:00","hz":[],"days":[{"d":"2026-12-24","hi":32,"lo":17,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"W","s0":8,"s1":13,"g":24},{"d":"2026-12-25","hi":44,"lo":22,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"SSW","s0":5,"s1":9,"g":null},{"d":"2026-12-26","hi":43,"lo":20,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":"N","s0":5,"s1":9,"g":20},{"d":"2026-12-27","hi":45,"lo":27,"sky":"sun","rain":0,"snow":0,"pop":0,"dir":null,"s0":null,"s1":null,"g":null}]}}};/*DATOS:WXD:FIN*/
+const WX_KEY = "kw-wx";
+const SKY = {sun:["☀","Soleado","Sunny"], partly:["◐","Parcialmente soleado","Partly sunny"], cloud:["☁","Nublado","Cloudy"], rain:["☂","Lluvia","Rain"], snow:["❄","Nieve","Snow"], mix:["☂","Posible lluvia o nieve","Possible rain or snow"], storm:["⚡","Tormentas","Thunderstorms"], fog:["≋","Niebla","Fog"]};
+const DIRS = {N:[0,"norte","north"], NNE:[22.5,"norte-noreste","north-northeast"], NE:[45,"noreste","northeast"], ENE:[67.5,"este-noreste","east-northeast"], E:[90,"este","east"], ESE:[112.5,"este-sureste","east-southeast"], SE:[135,"sureste","southeast"], SSE:[157.5,"sur-sureste","south-southeast"], S:[180,"sur","south"], SSW:[202.5,"sur-suroeste","south-southwest"], SW:[225,"suroeste","southwest"], WSW:[247.5,"oeste-suroeste","west-southwest"], W:[270,"oeste","west"], WNW:[292.5,"oeste-noroeste","west-northwest"], NW:[315,"noroeste","northwest"], NNW:[337.5,"norte-noroeste","north-northwest"]};
+/* NWS alert names in Spanish, with the switch that controls each kind */
+const HZ_ES = {"Tornado Warning":"Aviso de tornado","Tornado Watch":"Vigilancia de tornado","Severe Thunderstorm Warning":"Aviso de tormenta severa","Severe Thunderstorm Watch":"Vigilancia de tormenta severa","Winter Weather Advisory":"Advertencia de clima invernal","Winter Storm Warning":"Aviso de tormenta invernal","Winter Storm Watch":"Vigilancia de tormenta invernal","Blizzard Warning":"Aviso de ventisca","Ice Storm Warning":"Aviso de tormenta de hielo","Wind Advisory":"Advertencia de viento","High Wind Warning":"Aviso de viento fuerte","High Wind Watch":"Vigilancia de viento fuerte","Flood Warning":"Aviso de inundación","Flood Watch":"Vigilancia de inundación","Flash Flood Warning":"Aviso de inundación repentina","Cold Weather Advisory":"Advertencia de frío","Extreme Cold Warning":"Aviso de frío extremo","Heat Advisory":"Advertencia de calor","Extreme Heat Warning":"Aviso de calor extremo","Freeze Warning":"Aviso de helada","Frost Advisory":"Advertencia de escarcha","Dense Fog Advisory":"Advertencia de niebla densa","Red Flag Warning":"Aviso de peligro de incendio"};
+/* Weather helpers:
+    hzName: an NWS alert name in Spanish when known (HZ_ES); hzSwitch: which notice switch controls that kind of alert;
+    isDay: checks a "YYYY-MM-DD" text. */
+const hzName = n => S.lang === "es" && Object.hasOwn(HZ_ES, n) ? HZ_ES[n] : n;
+const hzSwitch = n => /tornado/i.test(n) ? "wxTornado" : /winter|blizzard|snow|ice/i.test(n) ? "wxSnow" : /wind/i.test(n) ? "wxWind" : /flood|thunderstorm|rain/i.test(n) ? "wxRain" : /cold|heat|freeze|frost/i.test(n) ? "wxTemp" : null;
+const isDay = x => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x);
+/* accept only a forecast with the expected shape: the shared copy is data, never trusted text */
+function cleanWx(d){
+  if (!d || typeof d !== "object" || !Number.isFinite(Date.parse(d.at)) || !d.z || typeof d.z !== "object") return null;
+  const n = (x, lo, hi) => typeof x === "number" && x >= lo && x <= hi ? x : null;
+  const z = {};
+  for (const k in WXZ){
+    const o = d.z[k];
+    if (!o || !Array.isArray(o.days)) continue;
+    const days = o.days.slice(0, 10).filter(x => x && isDay(x.d) && Object.hasOwn(SKY, x.sky)).map(x => ({d:x.d, sky:x.sky, hi:n(x.hi,-60,130), lo:n(x.lo,-60,110), rain:n(x.rain,0,30), snow:n(x.snow,0,80), pop:n(x.pop,0,100) ?? 0, dir:Object.hasOwn(DIRS, x.dir) ? x.dir : null, s0:n(x.s0,0,150), s1:n(x.s1,0,150), g:n(x.g,0,200)}));
+    if (!days.length) continue;
+    const hz = (Array.isArray(o.hz) ? o.hz : []).filter(h => h && isDay(h.d) && typeof h.n === "string" && h.n).slice(0, 6).map(h => ({d:h.d, n:h.n.slice(0, 60)}));
+    z[k] = {u:Number.isFinite(Date.parse(o.u)) ? String(o.u) : String(d.at), hz, days};
+  }
+  return Object.keys(z).length ? {at:String(d.at), z} : null;
+}
+let wx = cleanWx(WXD), wxRef = null;
+/* take a forecast only when it is newer than the one on screen */
+function useWx(d){
+  const c = cleanWx(d);
+  if (!c || Date.parse(c.at) <= Date.parse(wx.at)) return false;
+  wx = {at:c.at, z:{...wx.z, ...c.z}};
+  try { localStorage.setItem(WX_KEY, JSON.stringify(wx)); } catch(e){}
+  return true;
+}
+try { useWx(JSON.parse(localStorage.getItem(WX_KEY))); } catch(e){}
+/* loadWx: reads the shared forecast from the account storage (claude.ai only) and redraws if it is newer. */
+async function loadWx(){
+  if (!wxRef) return;
+  try {
+    const snap = await wxRef.get();
+    if (snap.exists && useWx(JSON.parse(JSON.stringify(snap.data()))) && !ui.sheet && !typing()){ const y = scrollY; render(); scrollTo(0, y); }
+  } catch(e){}
+}
+
+/* ===== Fresh data from the internet (optional) =====
+   What: downloads the latest precios.json, horarios.json and clima.json that the GitHub workflow writes.
+   Why: the page carries its own copy of the data, but an installed app (the Android APK) is only rebuilt
+   now and then; with DATA_URL set it shows today's prices, hours and forecast without a new APK.
+   How: DATA_URL is the web folder where those three files are served (it must end in "/").
+   Empty = use only the data built into this page; the claude.ai preview blocks outside requests anyway.
+   Each file is checked before use and only newer data replaces what is on screen; a failure changes nothing. */
+const DATA_URL = "https://eduardoetm96.github.io/keepwatch-ag-web/data/";
+/* okSlot: an hours slot is null (closed) or [open, close] in minutes with open < close <= 1440. */
+const okSlot = x => x === null || (Array.isArray(x) && x.length === 2 && x.every(Number.isFinite) && x[0] >= 0 && x[0] < x[1] && x[1] <= 1440);
+/* getJson(name): downloads one data file from DATA_URL without using the browser cache; throws if the server says no. */
+async function getJson(name){
+  const r = await fetch(DATA_URL + name, {cache:"no-store"});
+  if (!r.ok) throw new Error(name + " " + r.status);
+  return r.json();
+}
+/* prices: replace a state's report only when the downloaded one has a newer date and sane numbers */
+function usePrices(d){
+  let changed = false;
+  for (const f of (d && Array.isArray(d.estados) ? d.estados : [])){
+    const s = STATES.find(x => f && x.code === f.code);
+    if (!s || !isDay(f.date) || f.date <= (s.date || "") || !Array.isArray(f.regions)) continue;
+    const ok = f.regions.every(r => Array.isArray(r) && r.length === 7 && typeof r[0] === "string" && typeof r[1] === "string" && r.slice(2).every(Number.isFinite) && r[2] > 0 && r[2] <= r[3] && r[3] < 20);
+    if (!ok || !f.regions.length || (f.month && !/^[FGHJKMNQUVXZ]$/.test(f.month))) continue;
+    s.date = f.date; s.month = f.month; s.regions = f.regions;
+    if (Array.isArray(f.avg) && f.avg.length === 3 && Number.isFinite(f.avg[2])) s.avg = f.avg; else delete s.avg;
+    if (f.regions.some(r => r[1] === f.home)) s.home = f.home; else delete s.home;
+    changed = true;
+  }
+  return changed;
+}
+/* hours: take an elevator's hours only when they were checked more recently than the ones on screen */
+function useHours(d){
+  let changed = false;
+  for (const f of (d && Array.isArray(d.elevadores) ? d.elevadores : [])){
+    const e = ELEV.find(x => f && x.id === f.id);
+    if (!e || !isDay(f.checked) || f.checked <= (e.checked || "")) continue;
+    const hrsOk = f.hrs === null || (Array.isArray(f.hrs) && f.hrs.length === 7 && f.hrs.every(okSlot));
+    const datesOk = f.dates === null || (f.dates && typeof f.dates === "object" && Object.entries(f.dates).every(([k, v]) => isDay(k) && okSlot(v)));
+    if (!hrsOk || !datesOk) continue;
+    e.hrs = f.hrs; e.dates = f.dates; e.checked = f.checked;
+    changed = true;
+  }
+  return changed;
+}
+/* loadData: when DATA_URL is set, downloads precios.json, horarios.json and clima.json (made by the GitHub workflow)
+   and keeps each one only if it passes its checks and is newer. If a file fails, the app keeps what it already shows. */
+async function loadData(){
+  if (!DATA_URL) return;
+  const got = await Promise.allSettled([getJson("precios.json"), getJson("horarios.json"), getJson("clima.json")]);
+  const val = i => got[i].status === "fulfilled" ? got[i].value : null;
+  let changed = false;
+  try { changed = usePrices(val(0)) || changed; } catch(e){}
+  try { changed = useHours(val(1)) || changed; } catch(e){}
+  try { changed = useWx(val(2)) || changed; } catch(e){}
+  if (changed && !ui.sheet && !typing()){ const y = scrollY; render(); scrollTo(0, y); }
+}
+
+/* the farmer's default zone, or the closest one to the first bin site */
+function zoneKey(){
+  if (Object.hasOwn(WXZ, S.zone || "")) return S.zone;
+  const pos = sitePos(S.sites[0]);
+  if (!pos) return "columbus";
+  return Object.keys(WXZ).reduce((a, k) => straight(pos, TOWNS[WXZ[k]]) < straight(pos, TOWNS[WXZ[a]]) ? k : a, "columbus");
+}
+/* Forecast helpers:
+    zoneName: "Columbus, NE"; wxDays: the next 4 days for a zone (past days dropped); wxHazards: its alerts from today on;
+    wxTime: when the forecast was issued, as text in Central time. */
+const zoneName = k => WXZ[k];
+const wxDays = k => (wx.z[k]?.days || []).filter(x => x.d >= now().date).slice(0, 4);
+const wxHazards = k => (wx.z[k]?.hz || []).filter(h => h.d >= now().date);
+const wxTime = iso => new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"America/Chicago"}).format(new Date(iso));
+/* dayName(d): "Today" or the weekday and day number ("Martes 29"). */
+function dayName(d){
+  if (d === now().date) return t("Hoy","Today");
+  const s = new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {weekday:"long", day:"numeric", timeZone:"UTC"}).format(new Date(d));
+  return s.charAt(0).toUpperCase() + s.slice(1).replace(",", "");
+}
+/* inches: 0.25 -> "0.25 in". */
+const inches = v => `${Math.round(v*100)/100} in`;
+
+/* ---- extreme weather ---- */
+function extremes(k){
+  const out = [];
+  for (const x of wxDays(k)){
+    const d = dayName(x.d);
+    if (S.notif.wxWind && x.g >= 40) out.push(t(`${d}: ráfagas de ${x.g} mph`, `${d}: gusts of ${x.g} mph`));
+    if (S.notif.wxSnow && x.snow >= 4) out.push(t(`${d}: ${inches(x.snow)} de nieve`, `${d}: ${inches(x.snow)} of snow`));
+    if (S.notif.wxRain && x.rain >= 1) out.push(t(`${d}: ${inches(x.rain)} de lluvia`, `${d}: ${inches(x.rain)} of rain`));
+    if (S.notif.wxRain && x.sky === "storm") out.push(t(`${d}: tormentas`, `${d}: thunderstorms`));
+    if (S.notif.wxTemp && x.lo !== null && x.lo <= 0) out.push(t(`${d}: frío extremo, ${x.lo} °F`, `${d}: extreme cold, ${x.lo} °F`));
+    if (S.notif.wxTemp && x.hi >= 100) out.push(t(`${d}: calor extremo, ${x.hi} °F`, `${d}: extreme heat, ${x.hi} °F`));
+  }
+  for (const h of wxHazards(k)){
+    const sw = hzSwitch(h.n);
+    if (!sw || S.notif[sw]) out.push(`${dayName(h.d)}: ${hzName(h.n)} (NWS)`);
+  }
+  return out;
+}
+
+/* ---- forecast changes since the farmer last saw this zone ---- */
+const wxSnap = k => ({days:Object.fromEntries(wxDays(k).map(x => [x.d, {sky:x.sky, hi:x.hi, lo:x.lo, rain:x.rain, snow:x.snow, pop:x.pop, g:x.g}])), hz:wxHazards(k).map(h => h.n)});
+/* wet: a day with rain, snow or 20%+ chance; moved(a, b, min): two numbers differ by at least min. */
+const wet = x => ["rain","snow","mix","storm"].includes(x.sky) || x.pop >= 20 || x.rain > 0 || x.snow > 0;
+const moved = (a, b, min) => typeof a === "number" && typeof b === "number" && Math.abs(a - b) >= min;
+/* wxChanges(k): what changed in a zone's forecast since the farmer last saw it (wetter or drier days,
+   temperature or wind moves, new alerts), as lines of text. */
+function wxChanges(k){
+  const old = S.wxSeen[k];
+  if (!old || !old.days || !S.notif.wxChange) return [];
+  const cur = wxSnap(k), out = [];
+  for (const [date, x] of Object.entries(cur.days)){
+    const o = old.days[date];
+    if (!o) continue;
+    const d = dayName(date);
+    if (wet(x) && !wet(o)) out.push(t(`${d}: ahora hay posibilidad de lluvia o nieve`, `${d}: rain or snow is now possible`));
+    if (!wet(x) && wet(o)) out.push(t(`${d}: ya no se espera lluvia ni nieve`, `${d}: rain or snow no longer expected`));
+    if (moved(o.rain, x.rain, .25)) out.push(t(`${d}: lluvia de ${inches(o.rain)} a ${inches(x.rain)}`, `${d}: rain from ${inches(o.rain)} to ${inches(x.rain)}`));
+    if (moved(o.snow, x.snow, 1)) out.push(t(`${d}: nieve de ${inches(o.snow)} a ${inches(x.snow)}`, `${d}: snow from ${inches(o.snow)} to ${inches(x.snow)}`));
+    if (moved(o.g, x.g, 10)) out.push(t(`${d}: ráfagas de ${o.g} a ${x.g} mph`, `${d}: gusts from ${o.g} to ${x.g} mph`));
+    if (moved(o.hi, x.hi, 8)) out.push(t(`${d}: máxima de ${o.hi} a ${x.hi} °F`, `${d}: high from ${o.hi} to ${x.hi} °F`));
+    if (moved(o.lo, x.lo, 8)) out.push(t(`${d}: mínima de ${o.lo} a ${x.lo} °F`, `${d}: low from ${o.lo} to ${x.lo} °F`));
+  }
+  for (const n of cur.hz) if (!(old.hz || []).includes(n)) out.push(t(`Aviso nuevo del NWS: ${hzName(n)}`, `New NWS alert: ${n}`));
+  return out;
+}
+/* keep the values the farmer last saw until a change is large enough to tell */
+function trackWx(){
+  const k = zoneKey(), cur = wxSnap(k), old = S.wxSeen[k];
+  if (old && old.days && wxChanges(k).length) return;
+  const keep = old && old.days && S.notif.wxChange;
+  const next = {days:Object.fromEntries(Object.entries(cur.days).map(([d, x]) => [d, keep && old.days[d] || x])), hz:cur.hz};
+  if (stable(old) !== stable(next)){ S.wxSeen[k] = next; local.set(S); }
+}
+
+/* wxAlertCards: the red cards on Home for extreme weather and forecast changes in the farmer's zone. */
+function wxAlertCards(){
+  const k = zoneKey(), name = esc(zoneName(k).split(",")[0]), lines = list => `<ul class="wxl">${list.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  let h = "";
+  const ex = extremes(k), ch = wxChanges(k);
+  if (ex.length) h += `<div class="card hot"><span class="tag closed">${t("Tiempo","Weather")}</span><h3 style="margin:8px 0 4px">${t("Aviso del tiempo en","Weather alert in")} ${name}</h3>${lines(ex)}<p class="tiny">NWS · ${wxTime(wx.z[k].u)}</p></div>`;
+  if (ch.length) h += `<div class="card gold"><span class="tag warn">${t("Cambio","Change")}</span><h3 style="margin:8px 0 4px">${t("Cambió el pronóstico de","The forecast changed in")} ${name}</h3>${lines(ch)}<button type="button" class="btn small main" data-act="wxSeen">${t("Visto","Got it")}</button></div>`;
+  return h;
+}
+/* wxAlertCount: how many weather cards are showing (for the badge on the tab). */
+const wxAlertCount = () => (extremes(zoneKey()).length ? 1 : 0) + (wxChanges(zoneKey()).length ? 1 : 0);
+
+/* ---- forecast card ---- */
+const zoneSelect = () => `<label for="wxZone">${t("Mi zona del tiempo (predeterminada)","My weather zone (default)")}</label><select id="wxZone"><option value="">${t("Automática: cerca de mi finca","Automatic: near my farm")}${S.zone ? "" : ` (${esc(zoneName(zoneKey()))})`}</option>${Object.entries(WXZ).map(([k, n]) => `<option value="${k}"${S.zone === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+/* windText(x): wind direction (with an arrow), speed range and gusts for a day. */
+function windText(x){
+  if (!x.dir) return t("Viento: sin dato para este día","Wind: no data for this day");
+  const d = DIRS[x.dir], sp = x.s0 === null || x.s1 === null ? "" : x.s0 === x.s1 ? ` ~${x.s1} mph` : ` ${x.s0}–${x.s1} mph`;
+  return `<span class="arrow" style="transform:rotate(${d[0]}deg)" aria-hidden="true">↓</span> ${t("Viento del","Wind from the")} ${d[S.lang === "es" ? 1 : 2]} (${x.dir})${sp}${x.g !== null ? `, ${t("ráfagas","gusts")} ${x.g}` : ""}`;
+}
+/* waterText(x): rain and snow in inches and the chance; if NWS has no amounts yet, only the chance. */
+function waterText(x){
+  if (x.rain === null || x.snow === null) return `${t("Lluvia o nieve","Rain or snow")}: ${x.pop}% ${t("de probabilidad; el NWS aún no da pulgadas","chance; NWS gives no inches yet")}`;
+  return `${t("Lluvia","Rain")} ${inches(x.rain)} · ${t("Nieve","Snow")} ${inches(x.snow)}${x.pop ? ` · ${x.pop}%` : ""}`;
+}
+/* temp: 31 -> "31°", null -> "—"; wxSwitches: the notice checkboxes for each kind of weather alert. */
+const temp = v => v === null ? "—" : v + "°";
+const WXT = [["wxRain","Lluvia y tormentas","Rain and storms"],["wxSnow","Nieve","Snow"],["wxWind","Viento fuerte","High wind"],["wxTornado","Tornado","Tornado"],["wxTemp","Frío o calor extremo","Extreme cold or heat"],["wxChange","Cambios en el pronóstico","Forecast changes"]];
+const wxSwitches = box => WXT.map(w => box(w[0], w[1], w[2])).join("");
+const SAMPLES = [
+  ["wxTornado","Tornado","Tornado","Busque refugio ya, en un sótano o un cuarto interior.","Take shelter now, in a basement or an inside room."],
+  ["wxWind","Viento fuerte","High wind","Ráfagas de 50 mph. No suba a los silos.","Gusts of 50 mph. Do not climb the bins."],
+  ["wxSnow","Nevada","Snow","6 pulgadas mañana. Revise si le conviene acarrear hoy.","6 inches tomorrow. Check whether to haul today."],
+  ["wxRain","Lluvia","Rain","1.5 pulgadas. Tape la carga y revise los caminos.","1.5 inches. Cover the load and check the roads."],
+  ["wxTemp","Frío extremo","Extreme cold","-10 °F esta noche. Revise baterías y equipos.","-10 °F tonight. Check batteries and equipment."],
+  ["wxChange","Cambió el pronóstico","Forecast changed","Sábado: nieve de 1 a 4 in.","Saturday: snow from 1 to 4 in."]];
+/* wxCard: the weather card: zone picker, 4 days (sky, high/low, rain/snow, wind) and the alert switches. */
+function wxCard(){
+  const k = zoneKey(), days = wxDays(k), u = wx.z[k]?.u || wx.at;
+  const box = (key, es, en) => `<label class="check"><input type="checkbox" id="n-${key}" data-n="${key}"${S.notif[key] ? " checked" : ""}><span>${t(es, en)}</span></label>`;
+  let h = `<div class="card" id="wxCard"><h3>${t("El tiempo en","Weather in")} ${esc(zoneName(k).split(",")[0])}</h3>${zoneSelect()}
+    <p class="tiny" style="margin-top:6px">National Weather Service · ${t("actualizado","updated")} ${wxTime(u)}</p>`;
+  if (Date.now() - Date.parse(u) > 12*36e5) h += `<p><span class="tag warn">${t("Pronóstico atrasado","Old forecast")}</span> <span class="tiny">${t("Tiene más de 12 horas y puede haber cambiado.","It is over 12 hours old and may have changed.")}</span></p>`;
+  h += days.length ? `<ul class="list wx">${days.map(x => `<li><div class="row"><b>${esc(dayName(x.d))}</b><span><b class="mid">${temp(x.hi)}</b> <span class="tiny">${t("mín","low")} ${temp(x.lo)}</span></span></div>
+      <div><span aria-hidden="true">${SKY[x.sky][0]}</span> ${SKY[x.sky][S.lang === "es" ? 1 : 2]}</div>
+      <div class="tiny">${waterText(x)}</div><div class="tiny">${windText(x)}</div></li>`).join("")}</ul>`
+    : `<p>${t("El pronóstico guardado ya venció. Conéctese a internet para recibir uno nuevo.","The saved forecast has expired. Connect to the internet for a new one.")}</p>`;
+  h += `<div class="btns"><button type="button" class="btn small main" data-act="wxSet" aria-expanded="${ui.wxSet}">${ui.wxSet ? t("Cerrar avisos","Close alerts") : t("Activar avisos","Turn on alerts")}</button><button type="button" class="btn small" data-act="wx" aria-expanded="${ui.wx}">${ui.wx ? t("Ocultar ejemplos","Hide examples") : t("Ver avisos de ejemplo","See example alerts")}</button></div>`;
+  if (ui.wxSet) h += `<div style="margin-top:8px">${wxSwitches(box)}<p class="tiny">${t("Salen arriba en esta pantalla cuando abre la app.","They show at the top of this screen when you open the app.")}</p></div>`;
+  if (ui.wx){
+    const on = SAMPLES.filter(w => S.notif[w[0]]);
+    h += on.length ? on.map(w => `<div class="push"><div><b>${S.lang === "es" ? w[1] : w[2]} <span class="tag sample">${t("ejemplo","example")}</span></b>${S.lang === "es" ? w[3] : w[4]}</div></div>`).join("") : `<p class="tiny" style="margin-top:8px">${t("Apagó todos los avisos del tiempo.","All weather alerts are off.")}</p>`;
+  }
+  return h + `<p class="tiny" style="margin-top:8px"><b>${t("No use esta app como su único aviso de tornado.","Never rely on this app as your only tornado warning.")}</b> ${t("Los avisos al instante y con la app cerrada necesitan un servidor. Deje activas las alertas de emergencia de su teléfono y tenga un radio meteorológico NOAA.","Instant alerts and alerts with the app closed need a server. Keep your phone's emergency alerts on and have a NOAA weather radio.")}</p></div>`;
+}
+
+/* ===== Where to sell: each bid minus the cost of hauling there ===== */
+const haul = () => ({bu:S.haul.bu || totalBu() || 1000, truck:S.haul.truck || 1000, cost:S.haul.cost ?? 4});
+const neAverage = () => regionOf("NE", S.states.find(x => x.code === "NE")?.region);
+/* sellRows: up to 6 nearest elevators with the bid (the farmer's own, else the Nebraska regional average),
+   the hauling cost of the round trips and what the farmer keeps. */
+function sellRows(){
+  const site = curSite(), {bu, truck, cost} = haul(), avg = neAverage();
+  return sorted().map(e => ({e, d:dist(e, site)})).filter(x => x.d).slice(0, 6).map(({e, d}) => {
+    const own = S.bids[e.id], bid = own ? own.p : avg[6];
+    const trip = Math.ceil(bu / truck) * 2 * d.mi * cost;
+    return {e, d, own, bid, trip, net:bu*bid - trip};
+  });
+}
+/* bidNote: where a row's bid comes from (USDA average, or the farmer's bid and how old it is). */
+function bidNote(x){
+  if (!x.own) return t("promedio USDA de la región","USDA regional average");
+  const d = daysOld(x.own.d);
+  return d <= 0 ? t("su oferta de hoy","your bid from today") : `<span class="tag warn">${t(`su oferta de hace ${d} día${d === 1 ? "" : "s"}`, `your bid, ${d} day${d === 1 ? "" : "s"} old`)}</span>`;
+}
+/* netText: "Hauling $120 · you keep $4,300". */
+const netText = x => `${t("Acarreo","Hauling")} ${money(x.trip)} · ${t("le quedan","you keep")} <b>${money(x.net)}</b>`;
+/* bestText(rows): the line that names the elevator that pays the most after hauling. */
+function bestText(rows){
+  if (!rows.length) return t("Añada un lugar de silos para comparar.","Add a bin site to compare.");
+  const best = rows.reduce((a, b) => b.net > a.net ? b : a);
+  return `${t("Le deja más","Pays you most")}: <b>${esc(elevName(best.e))}</b>, ${money(best.net)}.` + (rows.some(x => x.own) ? "" : ` ${t("Sin ofertas suyas, gana el más cercano.","Without your bids, the nearest wins.")}`);
+}
+/* sellCard: the "Where should I sell?" card: bushels, truck size and cost per mile, and the rows. */
+function sellCard(){
+  let h = `<h2>${t("¿Dónde me conviene vender?","Where should I sell?")}</h2>`;
+  const {bu, truck, cost} = haul(), site = curSite(), rows = sellRows();
+  h += `<div class="card"><p class="msg" id="sellBest" style="margin-top:0">${bestText(rows)}</p>
+    <div class="two"><div>${field("h-bu", t("Bushels a vender","Bushels to sell"), bu, 'type="text" inputmode="numeric" data-h="bu"')}</div><div>${field("h-truck", t("Bushels por camión","Bushels per truck"), truck, 'type="text" inputmode="numeric" data-h="truck"')}</div></div>
+    ${field("h-cost", t("Costo del camión por milla ($)","Truck cost per mile ($)"), cost.toFixed(2), 'type="text" inputmode="decimal" data-h="cost"')}
+    <p class="tiny">${S.haul.cost == null ? `<span class="tag sample">${t("ejemplo","example")}</span> ${t("Ponga su costo real.","Enter your real cost.")} ` : ""}${site ? t("Desde","From") + " " + esc(site.name) + ". " : ""}${t("Cuenta ida y vuelta. Las ofertas las escribe usted.","Counts the round trip. You type in the bids.")}</p>
+    <ul class="list">${rows.map((x, i) => `<li style="display:block"><label for="b-${i}" style="margin-top:0">${esc(elevName(x.e))}</label>
+      <input type="text" inputmode="decimal" id="b-${i}" data-bid="${esc(x.e.id)}" value="${x.own ? cents(x.own.p) : ""}" placeholder="${t("Oferta","Bid")}: ${cents(x.bid)}">
+      <span class="tiny">${esc(distText(x.e, site))} · <span id="bn-${i}">${bidNote(x)}</span></span><br><span class="tiny" id="net-${i}">${netText(x)}</span></li>`).join("")}</ul></div>`;
+  return h;
+}
+/* rewrite only the results, so the next field keeps its focus and the keyboard stays open */
+function updateSell(){
+  const rows = sellRows();
+  if (!$("sellBest")) return;
+  $("sellBest").innerHTML = bestText(rows);
+  rows.forEach((x, i) => { if ($("net-" + i)){ $("net-" + i).innerHTML = netText(x); $("bn-" + i).innerHTML = bidNote(x); } });
+}
+
+/* viewHome: the Home tab: greeting, today's price, bin and weather alerts, nearest elevators and the sell card. */
+function viewHome(){
+  const {s, r, p} = primary(), bu = totalBu(), site = curSite();
+  let h = `<h2>${S.name ? t("Hola, ","Hi, ") + esc(S.name) : t("Su granja hoy","Your farm today")}</h2>`;
+  if (S.demo) h += `<div class="card gold"><p><b>${t("Está viendo una granja de ejemplo.","You're looking at a sample farm.")}</b> ${t("Puede probarla, o borrarla y poner la suya.","Try it, or clear it and enter your own.")}</p><button type="button" class="btn main full" data-act="start">${ui.armed === "start" ? t("Toque otra vez para borrar el ejemplo","Tap again to clear the sample") : t("Empezar con mi granja","Start with my farm")}</button></div>`;
+  h += alertCards();
+  h += `<div class="card green"><div class="lbl">${t("Su maíz guardado vale","Your stored corn is worth")}</div>
+    <div class="big">${r && bu ? money(bu*r[6]) : "—"}</div>
+    <div class="tiny">${!r ? t("Su estado no tiene reporte del USDA.","Your state has no USDA report.") : !bu ? t("Añada sus silos para ver el total.","Add your bins to see the total.") : `${num(bu)} bu × $${cents(r[6])} · ${esc(s[S.lang])}, ${esc(r[li()])} · USDA ${dateText(s.date)}`}</div>${r ? `<div style="margin-top:6px">${ageTag(s.date)}</div>` : ""}</div>`;
+  h += wxCard();
+  for (const st of S.states){
+    const x = stateOf(st.code), g = regionOf(st.code, st.region);
+    if (!x) continue;
+    h += `<button type="button" class="card row" style="width:100%;text-align:left" data-act="seeState" data-v="${esc(x.code)}"><span><b>${esc(x[S.lang])}</b><br><span class="tiny">${g ? esc(g[li()]) + " · " + range(g) : t("Sin reporte","No report")}</span></span><span class="mid">${g ? "$" + cents(g[6]) : "—"}</span></button>`;
+  }
+  const fav = sorted()[0];
+  if (fav) h += `<h2>${S.favs.includes(fav.id) ? t("Su elevador","Your elevator") : t("El elevador más cercano","Nearest elevator")}</h2><div class="card"><h3>${esc(elevName(fav))}</h3><p class="tiny">${esc(distText(fav, site))}${site ? " · " + t("desde","from") + " " + esc(site.name) : ""}</p><p>${statusTag(fav)}</p><p>${waitLine(fav)}</p><button type="button" class="btn small" data-act="tab" data-v="elev">${t("Ver todos","See all")}</button></div>`;
+  const ne = S.states.some(x => x.code === "NE");
+  h += `<div class="card"><h3>${ne ? t("Visita gratis en Nebraska","Free visit in Nebraska") : t("Pida una visita","Request a visit")}</h3><p>${ne ? t("Por descargar la app, le visitamos sin costo.","Because you download the app, we visit you at no cost.") : t("Medimos sus silos y le damos el precio exacto.","We measure your bins and give you the exact price.")}</p><button type="button" class="btn main" data-act="visit">${t("Pedir mi visita","Request my visit")}</button></div>`;
+  return h;
+}
+
+/* viewPrices: the Prices tab: state and region picker, every region's range and basis, a small map and price alerts. */
+function viewPrices(){
+  const code = ui.code || S.states[0].code, s = stateOf(code) || STATES[0];
+  const saved = S.states.find(x => x.code === s.code);
+  let h = `<h2>${t("Precio del maíz","Corn prices")}</h2>
+    <label for="pState">${t("Estado","State")}</label><select id="pState">${STATES.map(x => `<option value="${x.code}"${x.code === s.code ? " selected" : ""}>${esc(x[S.lang])}${S.states.some(y => y.code === x.code) ? " ★" : ""}${x.regions.length ? "" : t(" (sin reporte)"," (no report)")}</option>`).join("")}</select>
+    <button type="button" class="btn full" data-act="favState" data-v="${s.code}">${saved ? (S.states[0].code === s.code ? t("★ Es su estado principal","★ This is your main state") : t("Hacer mi estado principal","Make my main state")) : t("☆ Añadir a mis estados","☆ Add to my states")}</button>`;
+  if (!s.regions.length) return h + `<div class="card" style="margin-top:12px">${t("El USDA no publica un reporte diario de maíz para este estado, así que no ponemos cifras.","USDA publishes no daily corn report for this state, so we show no figures.")}</div>`;
+  const mine = saved ? regionOf(s.code, saved.region) : null;
+  h += `<p class="tiny" style="margin:12px 0 8px">${t("Maíz amarillo #2, USDA","#2 yellow corn, USDA")} · ${dateText(s.date)}. ${t("Toque su región.","Tap your region.")} ${ageTag(s.date)}</p><div class="card"><ul class="list">` +
+    s.regions.map(r => `<li><span><button type="button" class="chip" aria-pressed="${mine === r}" data-act="region" data-v="${esc(r[1])}" data-code="${s.code}">${esc(r[li()])}</button><br><span class="tiny">${range(r)} · ${t("base","basis")} ${basis(r[4])}${r[4] !== r[5] ? ` ${t("a","to")} ${basis(r[5])}` : ""}¢</span></span><span class="mid">$${cents(r[6])}</span></li>`).join("") +
+    `</ul><p class="tiny" style="margin-top:8px"><a href="https://www.ams.usda.gov/mnreports/AMS_${s.ams}.pdf" target="_blank" rel="noopener">${t("Ver el reporte del USDA","See the USDA report")}</a></p></div>`;
+  if (s.code === "NE") h += sellCard();
+  h += `<h2>${t("Mis avisos de precio","My price alerts")}</h2>`;
+  if (!S.notif.price) h += `<p class="tiny">${t("Tiene apagados los avisos de precio en su perfil.","Price alerts are off in your profile.")}</p>`;
+  h += S.alerts.map(a => { const x = stateOf(a.code), g = regionOf(a.code, a.region);
+    if (!x || !g) return `<div class="card"><p><b>${a.dir === "up" ? t("Si sube a","If it rises to") : t("Si baja a","If it falls to")} $${cents(a.price)}</b><br><span class="tiny">${esc(x ? x[S.lang] : a.code)} · ${t("hoy no hay reporte","no report today")}</span></p><button type="button" class="btn small danger" data-act="delAlert" data-v="${esc(a.id)}">${t("Borrar","Delete")}</button></div>`;
+    const hit = S.notif.price && a.on && reached(a, g[6]);
+    return `<div class="card${hit ? " gold" : ""}"><div class="row"><span><b>${a.dir === "up" ? t("Si sube a","If it rises to") : t("Si baja a","If it falls to")} $${cents(a.price)}</b><br><span class="tiny">${esc(x[S.lang])}, ${esc(g[li()])} · ${t("último","latest")} $${cents(g[6])}</span></span>${hit ? `<span class="tag warn">${t("¡Llegó!","Hit!")}</span>` : ""}</div>
+      <div class="btns"><button type="button" class="btn small" data-act="toggleAlert" data-v="${esc(a.id)}">${a.on ? t("Apagar","Turn off") : t("Encender","Turn on")}</button><button type="button" class="btn small danger" data-act="delAlert" data-v="${esc(a.id)}">${t("Borrar","Delete")}</button></div></div>`; }).join("");
+  h += `<button type="button" class="btn main full" data-act="newAlert" data-v="${s.code}">+ ${t("Nuevo aviso de precio","New price alert")}</button>`;
+  return h;
+}
+
+/* A drawing of the bin site and the 8 nearest elevators from their coordinates: no tiles, no roads */
+function mapCard(site){
+  const home = sitePos(site);
+  const near = allElev().map(e => ({e, at:e.at || TOWNS[e.town]})).filter(x => x.at).map(x => ({...x, mi:straight(home, x.at)})).sort((a, b) => a.mi - b.mi).slice(0, 8);
+  const k = Math.cos(home[0]*Math.PI/180)*69.17;
+  const xy = at => [(at[1] - home[1])*k, (home[0] - at[0])*69];
+  const pts = [[0, 0]].concat(near.map(x => xy(x.at)));
+  const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+  const W = 320, H = 260, pad = 30;
+  const scale = Math.min((W - 2*pad) / Math.max(1, Math.max(...xs) - Math.min(...xs)), (H - 2*pad) / Math.max(1, Math.max(...ys) - Math.min(...ys)));
+  const cx = (Math.max(...xs) + Math.min(...xs))/2, cy = (Math.max(...ys) + Math.min(...ys))/2;
+  const placed = [];
+  /* dots that would cover each other are moved apart in a small spiral */
+  const place = ([mx, my]) => {
+    const x0 = W/2 + (mx - cx)*scale, y0 = H/2 + (my - cy)*scale;
+    let x = x0, y = y0;
+    for (let i = 1; i < 80 && placed.some(q => Math.hypot(q[0] - x, q[1] - y) < 21); i++){
+      const r = 8 + i*1.2, a = i*1.9;
+      x = Math.min(W - 11, Math.max(11, x0 + r*Math.cos(a))); y = Math.min(H - 11, Math.max(11, y0 + r*Math.sin(a)));
+    }
+    placed.push([x, y]); return [x.toFixed(1), y.toFixed(1)];
+  };
+  const [hx, hy] = place(pts[0]);
+  const bar = [50, 20, 10, 5, 2, 1].find(m => m*scale <= 100) || 1;
+  const dots = near.map((x, i) => { const [px, py] = place(pts[i+1]); return `<circle cx="${px}" cy="${py}" r="10" style="fill:var(--field);stroke:var(--card)"/><text x="${px}" y="${py}" style="fill:var(--onfield)">${i+1}</text>`; }).join("");
+  return `<div class="card" style="margin-top:10px"><svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t("Mapa simple de sus silos y los elevadores cercanos","Simple map of your bins and nearby elevators")}">
+    ${dots}<rect x="${hx - 10}" y="${hy - 10}" width="20" height="20" rx="5" style="fill:var(--corn)"/><text x="${hx}" y="${hy}" style="fill:var(--cornink)">★</text>
+    <path d="M10 ${H - 10}h${(bar*scale).toFixed(1)}" style="stroke:var(--ink);stroke-width:2"/><text x="${10 + bar*scale/2}" y="${H - 20}" style="fill:var(--ink)">${bar} mi</text>
+    <text x="${W - 14}" y="14" style="fill:var(--muted)">N↑</text></svg>
+    <p class="tiny" style="margin:8px 0">★ ${esc(site.name)}. ${t("Posiciones aproximadas, sin calles.","Approximate positions, no roads.")}</p>
+    <ol class="tiny" style="margin:0;padding-left:20px">${near.map(x => `<li>${esc(elevName(x.e))} · ${esc(distText(x.e, site))}</li>`).join("")}</ol></div>`;
+}
+
+/* viewElev: the Elevators tab: distance from a bin site, each elevator with open/closed, hours, wait and directions. */
+function viewElev(){
+  const site = curSite();
+  let h = `<h2>${t("Elevadores","Elevators")}</h2>`;
+  if (S.sites.length) h += `<label for="eSite">${t("Distancia desde","Distance from")}</label><select id="eSite">${S.sites.map(s => `<option value="${esc(s.id)}"${s === site ? " selected" : ""}>${esc(s.name)} · ${esc(s.town || t("coordenadas","coordinates"))}</option>`).join("")}</select>`;
+  else h += `<p>${t("Añada el lugar de sus silos para ver distancias.","Add where your bins are to see distances.")} <button type="button" class="btn small" data-act="editSite">+ ${t("Añadir lugar","Add site")}</button></p>`;
+  if (sitePos(site)) h += `<button type="button" class="btn full" data-act="map" aria-expanded="${ui.map}">${ui.map ? t("Ocultar el mapa","Hide the map") : t("Ver mapa simple (sin internet)","See simple map (works offline)")}</button>${ui.map ? mapCard(site) : ""}`;
+  h += `<p class="tiny" style="margin:10px 0">${t("Horarios de páginas públicas; cada elevador dice cuándo se revisó. Confirme antes de salir. Por ahora solo Nebraska.","Hours from public pages; each elevator shows when they were checked. Confirm before you haul. Nebraska only for now.")}</p>`;
+  h += sorted().map(e => { const fav = S.favs.includes(e.id);
+    return `<div class="card"><div class="row"><h3>${esc(elevName(e))}</h3><button type="button" class="chip" aria-pressed="${fav}" data-act="fav" data-v="${esc(e.id)}" aria-label="${t("Favorito","Favorite")}">${fav ? "★" : "☆"}</button></div>
+      <p class="tiny">${esc(e.addr || e.town)}<br>${esc(distText(e, site))}</p>
+      <p style="margin-bottom:4px">${statusTag(e)}</p><p>${checkedLine(e)}</p><p>${waitLine(e)}</p>
+      <div class="btns">${e.tel ? `<a class="btn small main" href="tel:${esc(e.tel)}">${t("Llamar","Call")} ${esc(e.tel)}</a>` : ""}<a class="btn small" href="${esc(mapUrl(e))}" target="_blank" rel="noopener">${t("Ver ruta","Directions")}</a><button type="button" class="btn small" data-act="elev" data-v="${esc(e.id)}">${t("Horario y espera","Hours and wait")}</button></div></div>`; }).join("");
+  h += `<button type="button" class="btn full" data-act="newElev">+ ${t("Añadir mi elevador","Add my elevator")}</button>`;
+  return h;
+}
+
+/* viewBins: the Bins tab: bin sites, bins with their (example) temperatures, and the monitoring card of each site. */
+function viewBins(){
+  let h = `<h2>${t("Mis silos","My bins")}</h2>`;
+  const sensors = S.bins.reduce((a, b) => a + b.cables*b.per, 0);
+  h += `<p class="tiny">${S.bins.length} ${S.bins.length === 1 ? t("silo","bin") : t("silos","bins")} · ${num(totalBu())} bu · ${num(sensors)} ${t("sensores","sensors")}</p>`;
+  h += `<p class="tiny">${t("La app es gratis. Solo se paga el monitoreo de sus silos.","The app is free. Only monitoring your bins is paid.")}</p>`;
+  if (!S.sites.length) h += svcCard("");
+  if (S.bins.some(monitored)) h += `<p class="tiny"><span class="tag sample">${t("ejemplo","example")}</span> ${t("Las temperaturas son de muestra: no hay sensores conectados.","Temperatures are made up: no sensors are connected.")} ${notGuaranteed()}</p>${S.bins.some(alerting) ? `<div class="seg" role="group" aria-label="${t("Simulación","Simulation")}">${[["ok","Normal","Normal"],["hot","Punto caliente","Hot spot"],["down","Equipo caído","Device offline"]].map(m => `<button type="button" data-act="sim" data-v="${m[0]}" aria-pressed="${ui.sim === m[0]}">${t(m[1], m[2])}</button>`).join("")}</div>` : ""}`;
+  for (const s of S.sites){
+    h += `<div class="row" style="margin:14px 0 8px"><span><b>${esc(s.name)}</b><br><span class="tiny">${esc(Number.isFinite(s.lat) ? `${s.lat}, ${s.lon}` : s.town)}</span></span><button type="button" class="btn small" data-act="editSite" data-v="${esc(s.id)}">${t("Editar","Edit")}</button></div>`;
+    h += svcCard(s.id);
+    for (const b of S.bins.filter(b => b.site === s.id)){
+      const on = monitored(b), cols = on ? readings(b) : [], m = on ? Math.max(...cols.flat()) : 0;
+      const hide = paused(b);
+      const down = on && !hide && isDown(b), p = on ? planOf(S.svc[b.site].plan) : null, big = p && (p.id === "plus" || p.id === "excelente");
+      h += `<div class="card${tempAlarm(b) ? " hot" : ""}"><div class="row"><h3>${esc(b.name)}</h3><button type="button" class="btn small" data-act="editBin" data-v="${esc(b.id)}">${t("Editar","Edit")}</button></div>
+        <p class="tiny" style="margin:4px 0 0">${num(b.bu)} / ${num(b.cap)} bu · ${b.cables} ${b.cables === 1 ? "cable" : "cables"} × ${b.per} = ${b.cables*b.per} ${t("sensores","sensors")}${on ? ` · ${t("máx.","max")} ${hide ? "????" : m + " °F"}` : ""}</p>
+        <div class="meter"><i style="width:${Math.min(100, b.cap ? b.bu/b.cap*100 : 0)}%"></i></div>
+        ${on && !hide ? `<p class="tiny">${down ? `<span class="tag warn">${t("Sin reporte hace 3 h 10 min","No report for 3 h 10 min")}</span> ${p.id === "basico" ? t("El aviso de equipo caído viene desde el paquete Estándar.","The device-offline warning starts with the Standard package.") : t("Abajo, la última lectura.","Below, the last reading.")}` : t("Último reporte hace 12 min","Last report 12 min ago")}${big && !down ? ` · CO₂ ${num(co2(b))} ppm<br>${p.id === "excelente" ? t("Ventiladores automáticos: apagados (ejemplo)","Automatic fans: off (example)") : t("Aire de afuera: 28 °F, buen momento para ventilar (ejemplo)","Outside air: 28 °F, good time to run fans (example)")}` : ""}</p>` : ""}
+        ${paused(b) ? `<p class="tiny"><span class="tag closed">${t("Alertas pausadas","Alerts paused")}</span></p>` : ""}
+        ${on ? `<div class="cable num">${cols.map((c, i) => `<div class="col"><span class="tiny" style="text-align:center">Cable ${i+1}</span>${c.map(v => hide ? `<span class="dot">????</span>` : `<span class="dot${down ? "" : v >= S.notif.hot ? " h" : v >= 50 ? " w" : ""}">${v}°</span>`).join("")}</div>`).join("")}</div>`
+          : `<p class="tiny locked"><span class="tag">${t("Bloqueado","Locked")}</span> ${lockText(b)}</p>`}</div>`;
+    }
+    h += `<button type="button" class="btn full" data-act="newBin" data-v="${esc(s.id)}" style="margin:0 0 8px">+ ${t("Silo en","Bin at")} ${esc(s.name)}</button>`;
+  }
+  h += `<button type="button" class="btn ${S.sites.length ? "" : "main"} full" data-act="editSite">+ ${t("Añadir lugar de silos","Add a bin site")}</button>`;
+  h += `<div class="card" style="margin-top:12px"><h3>${t("Ozono (opcional)","Ozone (optional)")}</h3>
+    <p class="tiny">${t("Gas que mata los insectos adultos del grano y baja el moho sin dejar residuo.","A gas that kills adult grain insects and reduces mold without leaving residue.")}</p>
+    <ul class="tiny" style="padding-left:18px"><li>${t(`Sensor: ${money(OZ.sensor)} por silo + ${money(OZ.mo)} al mes. Se escoge al contratar el monitoreo.`, `Sensor: ${money(OZ.sensor)} per bin + ${money(OZ.mo)} a month. Pick it when you get monitoring.`)}</li>
+    <li>${t(`Tratamiento: ${money(OZ.small)} hasta 10,000 bu, ${money(OZ.mid)} de 10,001 a 20,000 bu (estimado).`, `Treatment: ${money(OZ.small)} up to 10,000 bu, ${money(OZ.mid)} for 10,001 to 20,000 bu (estimate).`)}</li>
+    <li>${t("Su propio generador: por cotización.","Your own generator: by quote.")}</li></ul>
+    <button type="button" class="btn small" data-act="visit" data-v="oz">${t("Preguntar en una visita","Ask about it on a visit")}</button></div>`;
+  return h;
+}
+
+/* viewMe: the Profile tab: name, phone, states, weather zone, notice switches, account and sample-farm buttons. */
+function viewMe(){
+  const n = S.notif, {s, r} = primary();
+  const box = (k, es, en) => `<label class="check"><input type="checkbox" id="n-${k}" data-n="${k}"${n[k] ? " checked" : ""}><span>${t(es, en)}</span></label>`;
+  let h = `<h2>${t("Mi perfil","My profile")}</h2><div class="card"><label for="mName" style="margin-top:0">${t("Nombre","Name")}</label><input type="text" id="mName" value="${esc(S.name)}" maxlength="40" autocomplete="given-name"></div>`;
+  const orders = Object.values(S.svc), active = orders.filter(o => o.bank && !o.failedAt).reduce((a, o) => a + o.n, 0), late = orders.filter(o => isFailed(o) && !isPaused(o)).reduce((a, o) => a + o.n, 0), off = orders.filter(isPaused).reduce((a, o) => a + o.n, 0), pending = orders.filter(o => !o.bank).reduce((a, o) => a + o.n, 0);
+  h += `<div class="card"><h3>${t("La app es gratis","The app is free")}</h3><p>${t("Solo se paga el monitoreo de silos.","Only bin monitoring is paid.")} ${active ? `<b>${t("Activo (ejemplo)","Active (example)")}: ${binsWord(active)}.</b> ` : ""}${pending ? `<b>${t("Por activar","Not yet active")}: ${binsWord(pending)}.</b>` : ""}${late ? ` <b>${t("Falló el pago","Payment failed")}: ${binsWord(late)}.</b>` : ""}${off ? ` <b>${t("Alertas pausadas","Alerts paused")}: ${binsWord(off)}.</b>` : ""}${orders.length ? "" : t("Todavía no lo ha contratado.","You haven't hired it yet.")}</p><button type="button" class="btn small" data-act="tab" data-v="bins">${t("Ver en Silos","See in Bins")}</button><br><a class="more" href="../web/">${t("Ver la página web (paquetes y cómo funciona)","See the website (packages and how it works)")}</a></div>`;
+  h += `<div class="card"><h3>${t("Mis estados","My states")}</h3><p class="tiny">${t("Salen en la pantalla de hoy. El primero es el principal.","They show on the Today screen. The first one is your main state.")}</p><div class="chips">` +
+    STATES.filter(x => x.regions.length || S.states.some(y => y.code === x.code)).map(x => `<button type="button" class="chip" aria-pressed="${S.states.some(y => y.code === x.code)}" data-act="pickState" data-v="${x.code}">${S.states[0].code === x.code ? "★ " : ""}${esc(x[S.lang])}</button>`).join("") + `</div><p class="tiny" style="margin-top:8px">${ui.note === "laststate" ? `<b>${t("Deje al menos un estado.","Keep at least one state.")}</b>` : t("Para cambiar el principal, vaya a Precios.","To change the main one, go to Prices.")}</p></div>`;
+  h += `<div class="card"><h3>${t("Avisarme de","Notify me about")}</h3>
+    <p class="tiny">${t("Salen dentro de la app, en la pantalla Hoy. Las de silos usan lecturas de ejemplo (pruébelas en Silos).","They show inside the app, on the Today screen. Bin alerts use example readings (try them in Bins).")}</p>
+    ${box("price","Precios que llegan a mi meta","Prices that reach my target")}
+    ${box("temp","Temperatura en un silo","Temperature in a bin")}
+    <label for="n-hot">${t("Alerta desde (°F)","Alert at (°F)")}</label><input type="number" id="n-hot" data-n="hot" value="${n.hot}" min="35" max="100" inputmode="numeric">
+    <label for="n-rise">${t("Avisar si sube en un día (°F)","Tell me if it rises in a day (°F)")}</label><input type="number" id="n-rise" data-n="rise" value="${n.rise}" min="1" max="20" inputmode="numeric">
+    <p class="tiny">${t("Desde 70 °F los insectos del grano se multiplican rápido. El equipo también avisa si un sensor sube 5 °F en una semana. Desde 50 °F conviene vigilar (se ve en amarillo).","From 70 °F grain insects multiply fast. The device also warns if a sensor rises 5 °F in a week. From 50 °F keep watch (shown in yellow).")}</p>
+    ${box("offline","Equipo sin reportar (Estándar o más)","Device not reporting (Standard and up)")}
+    ${box("elev","Cambios de horario de mis elevadores favoritos","Schedule changes at my favorite elevators")}</div>`;
+  h += `<div class="card"><h3>${t("El tiempo y sus avisos","Weather and its alerts")}</h3>
+    <p class="tiny">${t("Salen en la pantalla Hoy cuando el pronóstico de su zona trae algo extremo o cambia. Para que lleguen con la app cerrada hace falta un servidor.","They show on the Today screen when your zone's forecast has something extreme or changes. Getting them with the app closed needs a server.")}</p>
+    ${zoneSelect()}
+    ${wxSwitches(box)}</div>`;
+  const smsOk = Object.values(S.svc).some(o => o.plan !== "basico"), fav = sorted()[0];
+  const how = [n.push && t("en el teléfono","on the phone"), n.sms && smsOk && t("por texto","by text")].filter(Boolean).join(t(" y "," and "));
+  const lines = [
+    n.daily !== "no" && r ? `${n.daily === "am" ? t("A las 6:00 a.m.","At 6:00 AM") : t("Al publicarse los precios","When prices are published")}: ${t("maíz","corn")} ${s[S.lang]}, ${r[li()]} $${cents(r[6])}${totalBu() ? `. ${t("Su grano","Your grain")}: ${money(totalBu()*r[6])}` : ""}.` : "",
+    n.wait && fav && !fav.own ? `${t("Espera corta en","Short wait at")} ${elevName(fav)}: ~${sampleWait(fav)} min (${t("ejemplo","example")}).` : ""].filter(Boolean);
+  h += `<div class="card"><h3>${t("En su teléfono (más adelante)","On your phone (later)")}</h3>
+    <p class="tiny">${t("Aquí escoge cómo quiere recibirlos. Para que lleguen con la app cerrada hace falta un servidor.","Choose how you want them. Getting them with the app closed needs a server.")}</p>
+    ${box("push","En el teléfono","On the phone")}
+    ${box("sms","Mensaje de texto (Estándar o más)","Text message (Standard and up)")}
+    ${box("quiet","Silencio de 9 p.m. a 6 a.m. (menos temperatura)","Quiet 9 PM to 6 AM (except temperature)")}
+    ${box("wait","Espera corta en mis elevadores","Short wait at my elevators")}
+    <label for="n-daily">${t("Resumen diario de precios","Daily price summary")}</label><select id="n-daily" data-n="daily">${[["am","6:00 a.m.","6:00 AM"],["pm","Al publicarse (tarde)","When published (afternoon)"],["no","No enviar","Don't send"]].map(o => `<option value="${o[0]}"${n.daily === o[0] ? " selected" : ""}>${t(o[1], o[2])}</option>`).join("")}</select>
+    <p style="margin-top:14px"><b>${t("Así le llegaría","How it would arrive")}</b> <span class="tag sample">${t("vista previa","preview")}</span><br><span class="tiny">${how ? t("Le avisaríamos ","We would tell you ") + how + "." : t("No escogió cómo recibirlos: solo los verá dentro de la app.","You picked no channel: you'll only see them inside the app.")}${n.sms && !smsOk ? " " + t("El texto viene desde el paquete Estándar.","Text messages start with the Standard package.") : ""}${n.quiet ? " " + t("De 9 p.m. a 6 a.m. solo suena la temperatura.","From 9 PM to 6 AM only temperature rings.") : ""}</span></p>
+    ${lines.map(x => `<div class="push"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 12 15 5l10 7v14H5z" fill="#E2A626"/></svg><div><b>KeepWatch Ag</b>${esc(x)}</div></div>`).join("")}</div>`;
+  h += `<div class="card"><h3>${t("Sin internet","Without internet")}</h3>
+    <p class="tiny">${t("Con la app ya abierta, puede ver y cambiar sus silos, lugares, estados, avisos y esperas, y ver los precios, horarios, el pronóstico guardado y el mapa simple que ya cargaron.","With the app already open, you can view and change your bins, sites, states, alerts and waits, and see the prices, hours, saved forecast and simple map already loaded.")}</p>
+    <p class="tiny">${t("Para abrir la app, ver rutas o el reporte del USDA, y recibir precios y pronóstico nuevos, necesita internet.","You need internet to open the app, get directions or the USDA report, and receive new prices and forecasts.")}</p></div>`;
+  h += `<div class="card"><p class="tiny">${cloud === "account" ? t("Su perfil se guarda en su cuenta de Claude, privado.","Your profile is saved to your Claude account, private.") : !local.ok ? t("Este teléfono no deja guardar: se perderá al cerrar la app.","This phone won't let the app save: changes are lost when you close it.") : cloud === "failed" ? t("No se pudo guardar en la cuenta; quedó en este teléfono.","Couldn't save to the account; it's kept on this phone.") : t("Su perfil se guarda en este teléfono.","Your profile is saved on this phone.")} ${t("La app no pide ni guarda contraseñas.","The app asks for and keeps no passwords.")}</p>
+    <button type="button" class="btn small" data-act="reset">${ui.armed === "reset" ? t("Toque otra vez: se borra lo suyo","Tap again: your data is replaced") : t("Volver a la granja de ejemplo","Back to the sample farm")}</button></div>
+    <p class="tiny">${t("KeepWatch Ag es independiente. No está afiliada a ADM ni a otros elevadores; los datos vienen de sus páginas públicas, directorios y el USDA.","KeepWatch Ag is independent. It is not affiliated with ADM or other elevators; data comes from their public pages, directories and USDA.")}</p>
+    <p class="tiny">${t("© 2026 KeepWatch Technologies, LLC. Todos los derechos reservados.","© 2026 KeepWatch Technologies, LLC. All rights reserved.")}</p>`;
+  return h;
+}
+
+/* ===== Render ===== */
+const ICONS = {home:"M4 11l8-7 8 7v9H4zM10 20v-6h4v6", prices:"M12 3v18M16 7h-5.500a2.500 2.500 0 0 0 0 5h3a2.500 2.500 0 0 1 0 5H8", elev:"M7 21V8l5-5 5 5v13M4 21h16M10 12h4M10 16h4", bins:"M5 10l7-5 7 5v10H5zM5 14h14", me:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6"};
+const NAMES = {home:["Hoy","Today"], prices:["Precios","Prices"], elev:["Elevadores","Elevators"], bins:["Silos","Bins"], me:["Perfil","Profile"]};
+/* netBanner: shows or hides the "No internet" bar. */
+function netBanner(){
+  $("off").hidden = navigator.onLine !== false;
+  $("off").textContent = t("Sin internet: ve lo guardado. Los precios pueden estar atrasados.","No internet: showing what is saved. Prices may be out of date.");
+}
+/* render: draws the current tab, the tab bar and the language button from the saved profile S.
+   Everything on screen comes from here, so after any change the app just calls render() again. */
+function render(){
+  netBanner();
+  document.documentElement.lang = S.lang;
+  $("langBtn").textContent = t("EN","ES");
+  $("langBtn").setAttribute("aria-label", t("Switch to English","Cambiar a español"));
+  $("proto").textContent = t("Prototipo · precios del USDA y tiempo del NWS; sensores, esperas y pagos son de ejemplo","Prototype · USDA prices and NWS weather; sensors, waits and payments are examples");
+  trackHours();
+  trackWx();
+  $("main").innerHTML = {home:viewHome, prices:viewPrices, elev:viewElev, bins:viewBins, me:viewMe}[ui.tab]();
+  const n = hits().length + S.bins.filter(tempAlarm).length + S.bins.filter(offlineAlarm).length + changedElevs().length + wxAlertCount();
+  $("tabs").innerHTML = TABS.map(k => `<button type="button" data-act="tab" data-v="${k}"${ui.tab === k ? ' aria-current="page"' : ""}><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>${k === "home" && n ? `<b>${n}</b>` : ""}</span>${NAMES[k][li()]}</button>`).join("");
+}
+/* go(tab): switches to a tab, puts it in the address (#prices) and scrolls to the top. */
+function go(tab){
+  ui.tab = tab; ui.note = ""; ui.armed = "";
+  try { history.replaceState(null, "", "#" + tab); } catch(e){}
+  render(); scrollTo(0, 0);
+}
+
+/* ===== Editor sheets ===== */
+/* field: a labeled text box for the editor sheets. */
+const field = (id, label, value, extra = "") => `<label for="${id}">${label}</label><input id="${id}" value="${esc(value)}" ${extra || 'type="text"'}>`;
+/* sheetHtml: the HTML of the open sheet (edit a site, bin, elevator, alert, wait, bid, or the hire/visit/bank sheets). */
+function sheetHtml(){
+  const {kind, id} = ui.sheet;
+  const head = title => `<div class="row"><h3 id="sheetT">${title}</h3><button type="button" class="btn small" data-act="close">${t("Cerrar","Close")}</button></div><form id="form" novalidate>`;
+  const foot = (del) => `<p class="err" id="err" role="alert"></p><button type="submit" class="btn main full">${t("Guardar","Save")}</button>${del ? `<button type="button" class="btn danger full" data-act="del">${ui.arm === "del" ? t("Toque otra vez para borrar","Tap again to delete") : t("Borrar","Delete")}</button>` : ""}</form>`;
+  if (kind === "hire") return hireSheet();
+  if (kind === "bank") return bankSheet();
+  if (kind === "visit") return visitSheet();
+  if (kind === "report") return reportSheet();
+  if (kind === "bin"){
+    const b = S.bins.find(x => x.id === id) || {name:"Silo " + (S.bins.length + 1), cap:10000, bu:0, cables:1, per:8, site:ui.sheet.site};
+    return head(id ? t("Editar silo","Edit bin") : t("Nuevo silo","New bin")) + field("f-name", t("Nombre","Name"), b.name, 'type="text" maxlength="30"') +
+      `<label for="f-site">${t("Lugar","Site")}</label><select id="f-site">${S.sites.map(s => `<option value="${esc(s.id)}"${s.id === b.site ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+      <div class="two"><div>${field("f-cap", t("Capacidad (bu)","Capacity (bu)"), b.cap, 'type="text" inputmode="numeric"')}</div><div>${field("f-bu", t("Guardado (bu)","Stored (bu)"), b.bu, 'type="text" inputmode="numeric"')}</div></div>
+      <div class="two"><div>${field("f-cables", t("Cables","Cables"), b.cables, 'type="number" min="1" max="8" inputmode="numeric"')}</div><div>${field("f-per", t("Sensores por cable","Sensors per cable"), b.per, 'type="number" min="1" max="8" inputmode="numeric"')}</div></div>` + foot(!!id);
+  }
+  if (kind === "site"){
+    const s = S.sites.find(x => x.id === id) || {name:"", town:"Columbus, NE", lat:null, lon:null};
+    return head(id ? t("Editar lugar","Edit site") : t("Nuevo lugar de silos","New bin site")) + field("f-name", t("Nombre del lugar","Site name"), s.name, 'type="text" maxlength="30"') +
+      `<label for="f-town">${t("Pueblo más cercano","Nearest town")}</label><select id="f-town">${Object.keys(TOWNS).map(k => `<option${k === s.town ? " selected" : ""}>${k}</option>`).join("")}</select>` +
+      field("f-pos", t("Coordenadas exactas (opcional)","Exact coordinates (optional)"), Number.isFinite(s.lat) ? `${s.lat}, ${s.lon}` : "", 'type="text" placeholder="41.4297, -97.3684"') +
+      `<p class="tiny" style="margin-top:6px">${t("En Google Maps, deje el dedo sobre sus silos y copie los dos números.","In Google Maps, press and hold on your bins and copy the two numbers.")}</p>` + foot(!!id);
+  }
+  if (kind === "alert"){
+    const s = stateOf(ui.sheet.code), mine = S.states.find(x => x.code === s.code), g = regionOf(s.code, mine?.region);
+    return head(t("Nuevo aviso de precio","New price alert")) + `<p class="tiny" id="f-now">${esc(s[S.lang])} · ${t("último","latest")} $${cents(g[6])} (${esc(g[li()])})</p>
+      <label for="f-region">${t("Región","Region")}</label><select id="f-region">${s.regions.map(r => `<option value="${esc(r[1])}"${r === g ? " selected" : ""}>${esc(r[li()])}</option>`).join("")}</select>
+      <label for="f-dir">${t("Avisarme si","Tell me if it")}</label><select id="f-dir"><option value="up">${t("sube a","rises to")}</option><option value="down">${t("baja a","falls to")}</option></select>` +
+      field("f-price", t("Precio por bushel ($)","Price per bushel ($)"), cents(g[6] + .10), 'type="text" inputmode="decimal"') + foot(false);
+  }
+  if (kind === "newElev"){
+    return head(t("Añadir mi elevador","Add my elevator")) + field("f-name", t("Nombre","Name"), "", 'type="text" maxlength="50"') +
+      `<label for="f-town">${t("Pueblo","Town")}</label><select id="f-town">${Object.keys(TOWNS).map(k => `<option${k === "Columbus, NE" ? " selected" : ""}>${k}</option>`).join("")}</select>` +
+      field("f-tel", t("Teléfono","Phone"), "", 'type="tel" maxlength="20"') +
+      `<div class="two"><div>${field("f-open", t("Abre (lun–vie)","Opens (Mon–Fri)"), "07:00", 'type="time"')}</div><div>${field("f-close", t("Cierra","Closes"), "17:00", 'type="time"')}</div></div>` + foot(false);
+  }
+  const e = allElev().find(x => x.id === id), site = curSite(), own = site ? S.miles[e.id + "|" + site.id] : "";
+  return `<div class="row"><h3 id="sheetT">${esc(elevName(e))}</h3><button type="button" class="btn small" data-act="close">${t("Cerrar","Close")}</button></div>
+    <p style="margin-top:10px">${statusTag(e)}</p>
+    <p><b>${e.kind === "off" ? t("Horario de oficina (no es el de recibo)","Office hours (not receiving hours)") : e.kind === "rec" ? t("Horario de recibo","Receiving hours") : t("Horario","Hours")}</b><br>${hoursText(e)}</p>
+    <p>${checkedLine(e)}</p>
+    ${e.url ? `<p class="tiny">${t("Fuente","Source")}: <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.src)}</a></p>` : `<p class="tiny">${t("Elevador añadido por usted.","Elevator you added.")}</p>`}
+    <p>${waitLine(e)}</p>
+    <form id="form" novalidate>
+    ${field("f-wait", t("Anotar mi espera de hoy (minutos)","Log my wait today (minutes)"), "", 'type="number" min="0" max="600" inputmode="numeric"')}
+    ${site ? field("f-miles", `${t("Millas reales desde","Real miles from")} ${esc(site.name)}`, own || "", 'type="text" inputmode="decimal"') : ""}
+    <p class="err" id="err" role="alert"></p><button type="submit" class="btn main full">${t("Guardar","Save")}</button>
+    ${e.own ? `<button type="button" class="btn danger full" data-act="del">${ui.arm === "del" ? t("Toque otra vez para borrar","Tap again to delete") : t("Borrar este elevador","Delete this elevator")}</button>` : ""}</form>`;
+}
+let opener = null;
+/* openSheet(x): opens a bottom sheet, remembers which button opened it (to return focus) and focuses its first field. */
+function openSheet(x){
+  opener = document.activeElement;
+  ui.sheet = x; ui.arm = "";
+  $("sheet").innerHTML = sheetHtml();
+  $("scrim").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("sheet").querySelector("button").focus({preventScroll:true});
+  $("sheet").scrollTop = 0;
+}
+/* closeSheet: closes the sheet and returns focus to the button that opened it. */
+function closeSheet(){
+  /* a field still focused when the sheet hides would leave the tab bar hidden */
+  if (typing()) document.activeElement.blur();
+  document.body.classList.remove("typing");
+  ui.sheet = null; $("scrim").hidden = true; document.body.style.overflow = "";
+  if (opener?.isConnected) opener.focus({preventScroll:true});
+}
+/* done: save, close the sheet and redraw. val(id): a field's trimmed text; fail(msg): shows an error in the sheet. */
+function done(){ save(); closeSheet(); render(); }
+const val = id => $(id) ? $(id).value.trim() : "";
+const fail = msg => { $("err").textContent = msg; };
+/* submit: checks and saves what was typed in the open sheet; on a mistake it shows the error and keeps the sheet open. */
+function submit(){
+  const {kind, id} = ui.sheet;
+  if (kind === "hire" || kind === "visit"){
+    const old = kind === "hire" ? S.svc[ui.sheet.site] : null, needsContact = !old?.visited;
+    const cname = val("f-cname"), phone = val("f-phone").replace(/[^0-9+\- ().]/g, "");
+    if (kind === "hire" && !hireCount()) return fail(t("Escriba de 1 a 30 silos.","Enter 1 to 30 bins."));
+    if (needsContact && (!cname || phone.replace(/\D/g, "").length < 7)) return fail(t("Escriba su nombre y un teléfono.","Enter your name and a phone number."));
+    if (needsContact){ S.name = cname; S.phone = phone; }
+    if (kind === "hire"){
+      S.svc[ui.sheet.site] = {...(old || {visited:false, bank:false}), plan:planOf(ui.sheet.plan).id, n:hireCount(), oz:hireOz()};
+      ui.sheet.change = !!old?.visited; ui.sheet.done = true;
+    } else {
+      const want = WANTS.find(w => w[0] === val("f-want")), count = Math.round(toNum(val("f-count"))), town = val("f-town"), msg = val("f-msg");
+      ui.sheet.done = `${t("Así quedaría su solicitud","Your request would read")}: ${t(want[1], want[2])}${count > 0 ? ", " + binsWord(count) : ""}, ${town}, ${phone}${msg ? ". " + msg : ""}`;
+    }
+    if (typing()) document.activeElement.blur();
+    save(); render();
+    $("sheet").innerHTML = sheetHtml(); $("sheet").scrollTop = 0;
+    $("sheet").querySelector("button").focus({preventScroll:true});
+    return;
+  }
+  if (kind === "bin"){
+    const cap = toBu(val("f-cap")), bu = val("f-bu") === "" ? 0 : toBu(val("f-bu"));
+    const cables = Math.round(toNum(val("f-cables"))), per = Math.round(toNum(val("f-per")));
+    if (!val("f-name")) return fail(t("Póngale un nombre.","Give it a name."));
+    if (Number.isNaN(cap) || Number.isNaN(bu)) return fail(t("Escriba los bushels solo con números, por ejemplo 15000.","Write bushels with numbers only, for example 15000."));
+    if (cap <= 0) return fail(t("Escriba la capacidad del silo.","Enter the bin's capacity."));
+    if (bu > cap) return fail(t("Lo guardado no puede pasar la capacidad.","Stored can't be more than capacity."));
+    if (cables < 1 || cables > 8 || per < 1 || per > 8) return fail(t("De 1 a 8 cables y de 1 a 8 sensores por cable.","1 to 8 cables and 1 to 8 sensors per cable."));
+    const data = {id:id || uid(), site:val("f-site"), name:val("f-name"), cap, bu, cables, per};
+    const i = S.bins.findIndex(x => x.id === id);
+    if (i >= 0) S.bins[i] = data; else S.bins.push(data);
+  } else if (kind === "site"){
+    if (!val("f-name")) return fail(t("Póngale un nombre.","Give it a name."));
+    let lat = null, lon = null;
+    if (val("f-pos")){
+      const m = val("f-pos").match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
+      if (!m || Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) return fail(t("Escriba las coordenadas así: 41.4297, -97.3684","Write coordinates like: 41.4297, -97.3684"));
+      lat = +m[1]; lon = +m[2];
+    }
+    const data = {id:id || uid(), name:val("f-name"), town:val("f-town"), lat, lon};
+    const i = S.sites.findIndex(x => x.id === id);
+    if (i >= 0) S.sites[i] = data; else S.sites.push(data);
+  } else if (kind === "alert"){
+    const price = toPrice(val("f-price"));
+    if (price < 1 || price > 20) return fail(t("Escriba un precio entre $1 y $20.","Enter a price from $1 to $20."));
+    S.alerts.push({id:uid(), code:ui.sheet.code, region:val("f-region"), dir:val("f-dir"), price, on:true});
+  } else if (kind === "newElev"){
+    if (!val("f-name")) return fail(t("Póngale un nombre.","Give it a name."));
+    /* mins("06:30") -> 390 minutes after midnight. */
+    const mins = v => { const [h, m] = v.split(":").map(Number); return h*60 + m; };
+    const o = val("f-open"), c = val("f-close");
+    if (o && c && mins(c) <= mins(o)) return fail(t("La hora de cierre debe ser después de la de apertura.","Closing time must be after opening time."));
+    const hrs = o && c ? WEEKDAYS(mins(o), mins(c)) : null;
+    const town = val("f-town"), e = {id:"my-" + uid(), own:true, co:"", name:val("f-name"), town, tel:val("f-tel").replace(/[^0-9+\- ()]/g, ""), at:TOWNS[town]};
+    if (hrs) e.hrs = hrs;
+    S.mine.push(e); S.favs.push(e.id);
+  } else {
+    const w = val("f-wait"), site = curSite();
+    if (w !== "" && (toNum(w) < 0 || toNum(w) > 600)) return fail(t("De 0 a 600 minutos.","0 to 600 minutes."));
+    const k = site ? id + "|" + site.id : "", mi = toPrice(val("f-miles"));
+    if (site && $("f-miles")){
+      if (val("f-miles") !== "" && !(mi > 0 && mi < 1000)) return fail(t("Escriba las millas con números, por ejemplo 4.5.","Write miles as a number, for example 4.5."));
+      if (mi > 0) S.miles[k] = mi; else delete S.miles[k];
+    }
+    if (w !== "") S.waits = S.waits.concat({elev:id, min:toNum(w), at:Date.now()}).slice(-60);
+  }
+  done();
+}
+/* remove: deletes the item of the open sheet; the first press only asks to press again (and says what else goes with it). */
+function remove(){
+  const {kind, id} = ui.sheet;
+  if (ui.arm !== "del"){
+    ui.arm = "del";
+    const b = $("sheet").querySelector("[data-act=del]"), bins = kind === "site" ? S.bins.filter(x => x.site === id).length : 0;
+    b.textContent = bins ? t(`Toque otra vez: se borran el lugar y ${bins === 1 ? "su silo" : "sus " + bins + " silos"}`, `Tap again: deletes the site and its ${bins === 1 ? "bin" : bins + " bins"}`) : t("Toque otra vez para borrar","Tap again to delete");
+    return;
+  }
+  if (kind === "bin") S.bins = S.bins.filter(x => x.id !== id);
+  if (kind === "site"){ S.sites = S.sites.filter(x => x.id !== id); S.bins = S.bins.filter(x => x.site !== id); delete S.svc[id]; }
+  if (kind === "elev"){ S.mine = S.mine.filter(x => x.id !== id); S.favs = S.favs.filter(x => x !== id); }
+  done();
+}
+
+/* ===== Events ===== */
+document.addEventListener("click", ev => {
+  if (ev.target === $("scrim")) return closeSheet();
+  const b = ev.target.closest("[data-act]");
+  if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  if (a !== "start" && a !== "reset" && a !== "unhire") ui.armed = "";
+  switch (a){
+    case "lang": S.lang = S.lang === "es" ? "en" : "es"; save(); render(); if (ui.sheet) $("sheet").innerHTML = sheetHtml(); break;
+    case "tab": go(v); break;
+    case "seeState": ui.code = v; go("prices"); break;
+    case "start": if (ui.armed !== "start"){ ui.armed = "start"; render(); } else { S = withoutSample(S); ui.sim = "ok"; save(); go("bins"); } break;
+    case "reset": if (ui.armed !== "reset"){ ui.armed = "reset"; render(); } else { const l = S.lang; S = sample(); S.lang = l; ui.sim = "ok"; save(); go("home"); } break;
+    case "map": ui.map = !ui.map; render(); break;
+    case "wx": { ui.wx = !ui.wx; const y = scrollY; render(); scrollTo(0, y); break; }
+    case "wxSet": { ui.wxSet = !ui.wxSet; const y = scrollY; render(); scrollTo(0, y); break; }
+    case "wxSeen": { S.wxSeen[zoneKey()] = wxSnap(zoneKey()); const y = scrollY; save(); render(); scrollTo(0, y); break; }
+    case "hire": openSheet({kind:"hire", site:v, plan:S.svc[v]?.plan || "estandar", n:S.svc[v]?.n || Math.min(30, countAt(v) || 4), oz:S.svc[v]?.oz || 0, name:S.name, phone:S.phone || ""}); break;
+    case "report": openSheet({kind:"report", site:v}); break;
+    case "seen": { const e = allElev().find(x => x.id === v); if (e) S.seen[v] = hoursSnap(e); save(); render(); break; }
+    case "visited": { S.svc[v].visited = true; const y = scrollY; save(); render(); scrollTo(0, y); break; }
+    case "payLate": { S.svc[v].failedAt = Date.now() - GRACE_DAYS*864e5; const y = scrollY; save(); render(); scrollTo(0, y); break; }
+    case "payFail": { S.svc[v].failedAt = Date.now(); const y = scrollY; save(); render(); scrollTo(0, y); break; }
+    case "bank": openSheet({kind:"bank", site:v}); break;
+    case "bankOn": { const o = S.svc[ui.sheet.site], was = o.bank && !o.failedAt, y = scrollY; o.visited = o.bank = true; delete o.failedAt; save();
+      if (was){ ui.sheet.changed = true; render(); $("sheet").innerHTML = sheetHtml(); $("sheet").querySelector("button").focus({preventScroll:true}); }
+      else { closeSheet(); render(); scrollTo(0, y); } break; }
+    case "bankOff": { if (ui.arm !== "bankOff"){ ui.arm = "bankOff"; b.textContent = t("Toque otra vez: se bloquean las temperaturas","Tap again: temperatures lock"); break; } const y = scrollY; S.svc[ui.sheet.site].bank = false; delete S.svc[ui.sheet.site].failedAt; ui.sim = "ok"; save(); closeSheet(); render(); scrollTo(0, y); break; }
+    case "unhire": { const y = scrollY; if (ui.armed !== "unhire:" + v){ ui.armed = "unhire:" + v; render(); } else { delete S.svc[v]; ui.armed = ""; ui.sim = "ok"; save(); render(); } scrollTo(0, y); break; }
+    case "step": { const f = b.dataset.for; if (f === "f-n") ui.sheet.n = Math.min(30, Math.max(1, (hireCount() || 1) + +v)); else ui.sheet.oz = Math.max(0, Math.min(hireCount() || 1, hireOz() + +v)); $(f).value = f === "f-n" ? ui.sheet.n : ui.sheet.oz; updateHire(); break; }
+    case "visit": openSheet({kind:"visit", want:v || "mon"}); break;
+    case "sim": { const y = scrollY; ui.sim = v; render(); scrollTo(0, y); break; }
+    case "favState": {
+      const i = S.states.findIndex(x => x.code === v);
+      if (i < 0) S.states.push({code:v, region:stateOf(v).home || ""});
+      else if (i > 0) S.states.unshift(S.states.splice(i, 1)[0]);
+      save(); render(); break;
+    }
+    case "pickState": {
+      const i = S.states.findIndex(x => x.code === v);
+      if (i < 0) S.states.push({code:v, region:stateOf(v).home || ""});
+      else if (S.states.length > 1) S.states.splice(i, 1);
+      ui.note = i >= 0 && S.states.length === 1 && S.states[0].code === v ? "laststate" : "";
+      save(); render(); break;
+    }
+    case "region": {
+      const x = S.states.find(y => y.code === b.dataset.code);
+      if (x) x.region = v; else S.states.push({code:b.dataset.code, region:v});
+      save(); render(); break;
+    }
+    case "toggleAlert": { const x = S.alerts.find(y => y.id === v); x.on = !x.on; save(); render(); break; }
+    case "delAlert": S.alerts = S.alerts.filter(y => y.id !== v); save(); render(); break;
+    case "newAlert": openSheet({kind:"alert", code:v}); break;
+    case "fav": S.favs = S.favs.includes(v) ? S.favs.filter(x => x !== v) : S.favs.concat(v); save(); render(); break;
+    case "elev": openSheet({kind:"elev", id:v}); break;
+    case "newElev": openSheet({kind:"newElev"}); break;
+    case "newBin": openSheet({kind:"bin", site:v}); break;
+    case "editBin": openSheet({kind:"bin", id:v}); break;
+    case "editSite": openSheet({kind:"site", id:v}); break;
+    case "close": closeSheet(); break;
+    case "del": remove(); break;
+  }
+});
+document.addEventListener("submit", ev => { ev.preventDefault(); if (ui.sheet) submit(); });
+document.addEventListener("change", ev => {
+  const el = ev.target;
+  if (ui.sheet){
+    if (ui.sheet.kind === "hire" && el.name === "plan"){ ui.sheet.plan = el.value; updateHire(); }
+    if (ui.sheet.kind === "hire" && (el.id === "f-n" || el.id === "f-oz") && hireCount()){ ui.sheet.oz = hireOz(); $("f-oz").value = ui.sheet.oz; updateHire(); }
+    /* a new alert suggests a price just past the latest one, in the chosen direction */
+    if (ui.sheet.kind === "alert" && (el.id === "f-dir" || el.id === "f-region")){
+      const s = stateOf(ui.sheet.code), g = regionOf(s.code, val("f-region"));
+      $("f-now").textContent = `${s[S.lang]} · ${t("último","latest")} $${cents(g[6])} (${g[li()]})`;
+      $("f-price").value = cents(g[6] + (val("f-dir") === "up" ? .10 : -.10));
+    }
+    return;
+  }
+  if (el.dataset.h){
+    const k = el.dataset.h, v = k === "cost" ? toPrice(el.value) : toBu(el.value);
+    if (k === "cost"){ if (el.value.trim() !== "" && v >= 0 && v <= 50) S.haul.cost = v; else delete S.haul.cost; }
+    else if (v > 0 && v <= 10000000) S.haul[k] = Math.round(v); else delete S.haul[k];
+    el.value = k === "cost" ? haul().cost.toFixed(2) : haul()[k];
+    save(); updateSell();
+  }
+  else if (el.dataset.bid){
+    const p = toPrice(el.value);
+    if (p >= 1 && p <= 20) S.bids[el.dataset.bid] = {p, d:now().date}; else delete S.bids[el.dataset.bid];
+    el.value = S.bids[el.dataset.bid] ? cents(p) : "";
+    save(); updateSell();
+  }
+  else if (el.id === "pState"){ ui.code = el.value; render(); }
+  else if (el.id === "eSite"){ S.siteSel = el.value; save(); render(); }
+  else if (el.id === "wxZone"){ S.zone = el.value; const y = scrollY; save(); render(); scrollTo(0, y); $("wxZone")?.focus({preventScroll:true}); }
+  else if (el.id === "mName"){ S.name = el.value.trim(); save(); }
+  else if (el.dataset.n){
+    const k = el.dataset.n;
+    if (el.type === "checkbox") S.notif[k] = el.checked;
+    else if (k === "daily") S.notif[k] = el.value;
+    else S.notif[k] = Math.min(+el.max, Math.max(+el.min, toNum(el.value) || S.notif[k]));
+    save();
+    if (el.type === "number") el.value = S.notif[k];
+    const x = scrollY; render(); scrollTo(0, x); $(el.id)?.focus({preventScroll:true});
+  }
+});
+/* save the name while it is typed, not only when the field is left */
+document.addEventListener("input", ev => { if (ev.target.id === "mName"){ S.name = ev.target.value.trim(); save(); } });
+document.addEventListener("input", ev => {
+  if (ui.sheet?.kind !== "hire") return;
+  const k = {"f-n":"n", "f-oz":"oz", "f-cname":"name", "f-phone":"phone"}[ev.target.id];
+  if (k){ ui.sheet[k] = ev.target.value; if (k === "n" || k === "oz") updateHire(); }
+});
+addEventListener("online", () => { netBanner(); if (!doc) connect(); else if (dirty) push(); });
+addEventListener("offline", netBanner);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" || ui.sheet || typing()) return; const y = scrollY; render(); scrollTo(0, y); loadWx(); loadData(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && ui.sheet) closeSheet(); });
+/* typing: true while a text box is focused (then the app does not redraw, so nothing typed is lost). */
+const typing = () => document.activeElement?.matches?.("input:not([type=checkbox]),select,textarea");
+let back;
+document.addEventListener("focusin", e => { if (e.target.matches("input:not([type=checkbox]),textarea")){ clearTimeout(back); document.body.classList.add("typing"); } });
+document.addEventListener("focusout", () => { back = setTimeout(() => document.body.classList.remove("typing"), 200); });
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h) && h !== ui.tab) go(h); });
+/* refresh open/closed once a minute when nobody is filling a field */
+setInterval(() => { if (!ui.sheet && !typing() && (ui.tab === "home" || ui.tab === "elev")){ const y = scrollY; render(); scrollTo(0, y); } }, 60000);
+
+/* Keep what was open and typed when the page gets a new version */
+window.claude?.hot?.snapshot?.(() => ({tab:ui.tab, code:ui.code, sheet:ui.sheet, f:ui.sheet ? Object.fromEntries([...$("sheet").querySelectorAll("input,select,textarea")].map(e => [e.id, e.value])) : null}));
+/* start(saved): first draw of the app; restores the tab and open sheet when claude.ai reloads a new version of the page. */
+function start(saved){
+  const h = location.hash.slice(1);
+  if (TABS.includes(h)) ui.tab = h;
+  if (saved?.tab && TABS.includes(saved.tab)){ ui.tab = saved.tab; ui.code = saved.code; }
+  render();
+  if (saved?.sheet){ try { openSheet(saved.sheet); for (const [id, v] of Object.entries(saved.f || {})) if ($(id)) $(id).value = v; } catch(e){ closeSheet(); } }
+  connect();
+  loadData();
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data);
+})();
+</script>
+</body>
+</html>
