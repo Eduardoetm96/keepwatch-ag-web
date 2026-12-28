@@ -1,0 +1,47 @@
+{
+ "precios": {
+  "desde": "2026-12-28T17:51:15-06:00",
+  "detalle": {
+   "NE": {
+    "ok": true,
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+   },
+   "IA": {
+    "ok": true,
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+   },
+   "SD": {
+    "ok": true,
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+   },
+   "ND": {
+    "ok": true,
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+   },
+   "MN": {
+    "ok": true,
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+   },
+   "KS": {
+    "ok": true,
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+   },
+   "MO": {
+    "ok": true,
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+   },
+   "IL": {
+    "ok": true,
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+   },
+   "IN": {
+    "ok": true,
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+   },
+   "OH": {
+    "ok": true,
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+   }
+  }
+ }
+}
