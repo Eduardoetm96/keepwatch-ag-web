@@ -106,7 +106,7 @@
   }
  },
  "horarios": {
-  "desde": "2026-12-29T11:10:46-06:00",
+  "desde": "2026-12-29T13:32:19-06:00",
   "detalle": {
    "fc-col": {
     "ok": true,
@@ -117,8 +117,8 @@
     "mensaje": "leído"
    },
    "car-alb": {
-    "ok": false,
-    "mensaje": "la sección del horario no trae ningún día abierto que se entienda"
+    "ok": true,
+    "mensaje": "se corrigió 'Thursday 8:00am-4:30am' (cierre am -> pm)"
    },
    "car-bla": {
     "ok": true,
