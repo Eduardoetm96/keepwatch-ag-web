@@ -9,6 +9,9 @@
 #           También se puede correr a mano desde la pestaña Actions -> "Datos" -> "Run workflow".
 # Costo:    en un repo privado cuenta contra los minutos gratis de GitHub Actions (2,000 al mes en el plan
 #           gratis). Esto usa unos 300 a 400 minutos al mes; ver docs/COMO_FUNCIONA.md.
+# Seguridad: la única acción de fuera (checkout) está fijada a una versión exacta (su huella SHA), así nadie
+#           puede cambiar lo que corre moviendo la etiqueta. La llave para guardar (el token) no se deja en
+#           el disco: solo la recibe el último paso, así el código que baja datos de internet no la puede leer.
 name: Datos
 
 on:
@@ -38,7 +41,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false   # no dejar el token guardado en el repo descargado
 
       - name: Elegir qué actualizar según el horario
         id: parte
@@ -70,12 +75,20 @@ jobs:
       - name: Guardar los cambios (solo si hubo)
         env:
           PARTE: ${{ steps.parte.outputs.parte }}
+          TOKEN: ${{ github.token }}
         run: |
           git add data web/index.html app/index.html
           if git diff --cached --quiet; then
             echo "Nada cambió."
             exit 0
           fi
+          # La llave se le pasa a git por variables de entorno (no queda escrita en ningún archivo) y se
+          # apagan los "hooks" (programitas que git corre solo), para que no corra nada que no esté aquí.
+          export GIT_CONFIG_COUNT=2
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          export GIT_CONFIG_KEY_1="core.hooksPath"
+          export GIT_CONFIG_VALUE_1="/dev/null"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "Datos: $PARTE ($(date -u +%Y-%m-%dT%H:%MZ))"

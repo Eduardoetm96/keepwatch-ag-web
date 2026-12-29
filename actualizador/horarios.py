@@ -57,9 +57,12 @@ MAX_LINEAS = 12  # cuántas líneas leer después de la marca como máximo
 
 def a_lineas(pagina):
     """Convierte el HTML de una página en una lista de líneas de texto limpio (sin etiquetas ni scripts)."""
-    s = re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", " ", pagina)
-    s = re.sub(r"(?i)<br\s*/?>|</?(p|div|li|ul|ol|h[1-6]|tr|td|th|section|article|dt|dd|header|footer|nav)\b[^>]*>", "\n", s)
-    s = re.sub(r"<[^>]+>", " ", s)
+    # Las tres expresiones leen la página una sola vez aunque venga mal hecha a propósito:
+    # "|\Z" hace que un <script> sin cerrar se descarte hasta el final, y "[^<>]" que una etiqueta
+    # sin ">" no se busque por todo lo que sigue. Sin eso, una página rota puede tardar horas.
+    s = re.sub(r"(?is)<(script|style|noscript)\b.*?(?:</\1>|\Z)", " ", pagina)
+    s = re.sub(r"(?i)<br\s*/?>|</?(p|div|li|ul|ol|h[1-6]|tr|td|th|section|article|dt|dd|header|footer|nav)\b[^<>]*>", "\n", s)
+    s = re.sub(r"<[^<>]+>", " ", s)
     s = html.unescape(s).replace("\xa0", " ")
     return [re.sub(r"\s+", " ", x).strip() for x in s.split("\n") if x.strip()]
 

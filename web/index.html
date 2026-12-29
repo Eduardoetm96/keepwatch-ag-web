@@ -2,6 +2,8 @@
 <html lang="es" data-lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Seguridad: le dice al navegador que esta página no cargue ni envíe nada a otros sitios (solo las letras de Google). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://eduardoetm96.github.io; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KeepWatch Ag · prototipo</title>
 <meta name="claude:search" content="Prototype website for a grain bin monitoring service for Midwest farms, with corn prices by state (Nebraska first), in Spanish and English, laid out for phones first. Visitors read the service plans, build a price quote, try a sample dashboard of bin temperatures with alerts, work out what their stored corn is worth, and fill in a visit request. Green and corn-gold farm look with a drawing of grain bins and a phone alert.">

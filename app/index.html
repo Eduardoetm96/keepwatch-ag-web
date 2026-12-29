@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Seguridad: le dice al navegador que esta página no cargue ni envíe nada a otros sitios. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self' https://eduardoetm96.github.io; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KeepWatch Ag · app</title>
 <meta name="claude:search" content="Phone app prototype for Midwest grain farmers, in Spanish and English. A farmer keeps a profile with states, bin sites, bins and sensors, sets corn price alerts, and looks up grain elevators with posted hours, distance and wait times. Green and corn-gold farm look with a bottom tab bar.">
@@ -241,6 +243,11 @@ const $ = id => document.getElementById(id);
 /* esc: makes any text safe to put inside HTML (so a name like <b> shows as text, never as code). */
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf = new Intl.NumberFormat("en-US", {maximumFractionDigits:0});
+/* formatoFecha(locale, options): a date formatter, made once and then reused.
+   Why: making an Intl.DateTimeFormat is one of the slowest things the app did while drawing (a new one
+   for every elevator and every day). How: a Map keyed by language + options. */
+const formatos = new Map();
+const formatoFecha = (loc, opts) => { const k = loc + JSON.stringify(opts); let f = formatos.get(k); if (!f) formatos.set(k, f = new Intl.DateTimeFormat(loc, opts)); return f; };
 /* Number helpers:
     num: whole number with thousands separators; money: "$" + num; cents: two decimals (4.2 -> "4.20");
     toNum: what a person typed -> number (commas ignored, 0 if not a number);
@@ -373,7 +380,7 @@ async function connect(){
 
 /* ===== Time (elevators are on Central time) ===== */
 function now(){
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone:"America/Chicago", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const p = Object.fromEntries(formatoFecha("en-CA", {timeZone:"America/Chicago", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).formatToParts(new Date()).map(x => [x.type, x.value]));
   const date = `${p.year}-${p.month}-${p.day}`;
   return {date, dow:new Date(date + "T00:00:00Z").getUTCDay(), min:(+p.hour % 24)*60 + +p.minute, hour:+p.hour % 24};
 }
@@ -412,7 +419,7 @@ function statusTag(e){
 /* when somebody last read the company's page; a daily routine moves this date */
 function checkedLine(e){
   if (e.own || !e.checked) return "";
-  const day = new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {day:"numeric", month:"short", timeZone:"UTC"}).format(new Date(e.checked));
+  const day = formatoFecha(S.lang === "es" ? "es-US" : "en-US", {day:"numeric", month:"short", timeZone:"UTC"}).format(new Date(e.checked));
   const has = e.hrs || (e.dates && !noDates(e)), old = daysOld(e.checked) > 2;
   const text = has ? t(`Horario revisado: ${day}`, `Hours checked: ${day}`) : t(`Revisado ${day}: no publican horario`, `Checked ${day}: no hours posted`);
   return old ? `<span class="tag warn">${text} · ${t("confirme","confirm")}</span>` : `<span class="tiny">${text}</span>`;
@@ -422,7 +429,7 @@ function hoursText(e){
   if (noDates(e)) return t("No publican horario. Llame.","No hours posted. Call.");
   if (expired(e)) return t("El horario publicado ya venció. Llame.","The posted hours are out of date. Call.");
   if (e.dates){
-    const fmt = new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {weekday:"short", month:"short", day:"numeric", timeZone:"UTC"});
+    const fmt = formatoFecha(S.lang === "es" ? "es-US" : "en-US", {weekday:"short", month:"short", day:"numeric", timeZone:"UTC"});
     return Object.entries(e.dates).map(([d, s]) => `${fmt.format(new Date(d))}: ${s ? clock(s[0]) + " – " + clock(s[1]) : t("cerrado","closed")}`).join("<br>");
   }
   if (!e.hrs) return t("No publican horario. Llame.","No hours posted. Call.");
@@ -470,7 +477,8 @@ function mapUrl(e){
   return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(e.addr || e.name + " " + e.town) + p;
 }
 /* sorted: all elevators, favorites first, then the closest to the selected bin site. */
-const sorted = () => { const s = curSite(); return allElev().slice().sort((a, b) => (S.favs.includes(b.id) - S.favs.includes(a.id)) || ((dist(a, s)?.mi ?? 1e9) - (dist(b, s)?.mi ?? 1e9))); };
+// Favorites first, then nearest. The distance is worked out once per elevator, not on every comparison.
+const sorted = () => { const s = curSite(); return allElev().map(e => ({e, fav:S.favs.includes(e.id) ? 0 : 1, mi:dist(e, s)?.mi ?? 1e9})).sort((a, b) => a.fav - b.fav || a.mi - b.mi).map(x => x.e); };
 
 /* Wait times: nobody publishes them, so these are made-up examples */
 function sampleWait(e){
@@ -482,7 +490,7 @@ function sampleWait(e){
 function waitLine(e){
   const mine = S.waits.filter(w => w.elev === e.id).sort((a, b) => b.at - a.at)[0];
   if (mine){
-    const when = new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZone:"America/Chicago"}).format(mine.at);
+    const when = formatoFecha(S.lang === "es" ? "es-US" : "en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZone:"America/Chicago"}).format(mine.at);
     return `${t("Espera que usted anotó","Wait you logged")}: <b>${num(mine.min)} min</b> <span class="tiny">${when}</span>`;
   }
   if (e.own) return `<span class="tiny">${t("Espera: sin dato","Wait: no data")}</span>`;
@@ -501,7 +509,7 @@ function regionOf(code, region){
     primary: the farmer's main state and region with their price row; dateText: "28 de diciembre de 2026";
     daysOld: how many days ago a date was. */
 const primary = () => { const p = S.states[0]; return {p, s:stateOf(p.code) || STATES[0], r:regionOf(p.code, p.region)}; };
-const dateText = iso => new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {day:"numeric", month:"long", year:"numeric", timeZone:"UTC"}).format(new Date(iso));
+const dateText = iso => formatoFecha(S.lang === "es" ? "es-US" : "en-US", {day:"numeric", month:"long", year:"numeric", timeZone:"UTC"}).format(new Date(iso));
 const daysOld = iso => Math.round((Date.parse(now().date) - Date.parse(iso)) / 864e5);
 /* ageTag(iso): tag that says how old the price is ("from today", "3 days old"); it turns yellow after 4 days. */
 function ageTag(iso){
@@ -559,7 +567,7 @@ const GRACE_DAYS = 7;
 const pauseAt = o => o.failedAt + GRACE_DAYS*864e5;
 const isFailed = o => !!(o && o.bank && o.failedAt);
 const isPaused = o => isFailed(o) && Date.now() >= pauseAt(o);
-const pauseDay = o => new Date(pauseAt(o)).toLocaleDateString(li() ? "en-US" : "es-US", {day:"numeric", month:"long"});
+const pauseDay = o => formatoFecha(li() ? "en-US" : "es-US", {day:"numeric", month:"long"}).format(new Date(pauseAt(o)));
 const paused = b => monitored(b) && isPaused(S.svc[b.site]);
 const alerting = b => monitored(b) && !isPaused(S.svc[b.site]);
 /* lockText(b): why a bin's numbers are hidden (no monitoring yet, waiting for the visit, the bank, or a failed payment). */
@@ -715,7 +723,7 @@ function visitSheet(){
 function reportSheet(){
   const {site} = ui.sheet, o = S.svc[site], place = S.sites.find(s => s.id === site), {s, r} = primary();
   const bins = S.bins.filter(b => b.site === site && monitored(b)), hide = isPaused(o);
-  const month = new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {month:"long", year:"numeric"}).format(new Date());
+  const month = formatoFecha(S.lang === "es" ? "es-US" : "en-US", {month:"long", year:"numeric"}).format(new Date());
   return `<div class="row"><h3 id="sheetT">${t("Reporte del mes","Monthly report")}</h3><button type="button" class="btn small" data-act="close">${t("Cerrar","Close")}</button></div>
     <p class="tiny">${esc(place?.name || "")} · ${month} · <span class="tag sample">${t("ejemplo","example")}</span></p>
     <ul class="list">${bins.map(b => `<li><span><b>${esc(b.name)}</b><br><span class="tiny">${num(b.bu)} bu${r ? " · " + money(b.bu*r[6]) : ""} · CO₂ ${hide ? "????" : num(co2(b)) + " ppm"}</span></span><span class="mid">${hide ? "????" : hottest(b) + " °F"}</span></li>`).join("") || `<li>${t("Sin silos monitoreados.","No monitored bins.")}</li>`}</ul>
@@ -895,11 +903,11 @@ function zoneKey(){
 const zoneName = k => WXZ[k];
 const wxDays = k => (wx.z[k]?.days || []).filter(x => x.d >= now().date).slice(0, 4);
 const wxHazards = k => (wx.z[k]?.hz || []).filter(h => h.d >= now().date);
-const wxTime = iso => new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"America/Chicago"}).format(new Date(iso));
+const wxTime = iso => formatoFecha(S.lang === "es" ? "es-US" : "en-US", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"America/Chicago"}).format(new Date(iso));
 /* dayName(d): "Today" or the weekday and day number ("Martes 29"). */
 function dayName(d){
   if (d === now().date) return t("Hoy","Today");
-  const s = new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {weekday:"long", day:"numeric", timeZone:"UTC"}).format(new Date(d));
+  const s = formatoFecha(S.lang === "es" ? "es-US" : "en-US", {weekday:"long", day:"numeric", timeZone:"UTC"}).format(new Date(d));
   return s.charAt(0).toUpperCase() + s.slice(1).replace(",", "");
 }
 /* inches: 0.25 -> "0.25 in". */
@@ -1112,7 +1120,7 @@ function saleElev(x){
 }
 /* saleDate(iso, opts): what: a sale's date as words ("27 dic"). Why: short enough for a phone row.
    How: Intl in the chosen language; UTC so the day never shifts. */
-const saleDate = (iso, opts = {day:"numeric", month:"short"}) => new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {...opts, timeZone:"UTC"}).format(new Date(iso));
+const saleDate = (iso, opts = {day:"numeric", month:"short"}) => formatoFecha(S.lang === "es" ? "es-US" : "en-US", {...opts, timeZone:"UTC"}).format(new Date(iso));
 /* saleSum(list): what: bushels, dollars and average price of some sales. Why: used by the total and by each group.
    How: dollars are bushels x price added up; the average is dollars / bushels, so big loads weigh more. */
 function saleSum(list){
@@ -1715,7 +1723,7 @@ document.addEventListener("focusin", e => { if (e.target.matches("input:not([typ
 document.addEventListener("focusout", () => { back = setTimeout(() => document.body.classList.remove("typing"), 200); });
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h) && h !== ui.tab) go(h); });
 /* refresh open/closed once a minute when nobody is filling a field */
-setInterval(() => { if (!ui.sheet && !typing() && (ui.tab === "home" || ui.tab === "elev")){ const y = scrollY; render(); scrollTo(0, y); } }, 60000);
+setInterval(() => { if (document.visibilityState === "visible" && !ui.sheet && !typing() && (ui.tab === "home" || ui.tab === "elev")){ const y = scrollY; render(); scrollTo(0, y); } }, 60000);
 
 /* Keep what was open and typed when the page gets a new version */
 window.claude?.hot?.snapshot?.(() => ({tab:ui.tab, code:ui.code, sheet:ui.sheet, f:ui.sheet ? Object.fromEntries([...$("sheet").querySelectorAll("input:not([type=file]),select,textarea")].map(e => [e.id, e.value])) : null}));

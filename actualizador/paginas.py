@@ -24,9 +24,14 @@ BLOQUES = {"STATES": "precios", "ELEV": "horarios", "WXD": "clima"}
 
 
 def _js(valor):
-    """Escribe un valor como JSON seguro dentro de <script> (no puede cerrar la etiqueta ni romper la línea)."""
-    s = json.dumps(valor, ensure_ascii=False, separators=(",", ":"))
-    return s.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    """Escribe un valor como JSON seguro dentro de <script> (no puede cerrar la etiqueta ni romper la línea).
+
+    Todo "<" se escribe como \\u003c: el navegador lo lee igual, pero ningún texto bajado de un sitio
+    puede formar "</script>" ni "<!--" dentro de la página. allow_nan=False evita escribir NaN o
+    Infinity, que no son JSON válido.
+    """
+    s = json.dumps(valor, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return s.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
 def bloque_states(estados):

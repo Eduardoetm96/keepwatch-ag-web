@@ -19,6 +19,9 @@ Cómo:
   of 1 to 3 inches possible"). Cuando el texto habla de lluvia o nieve pero no da pulgadas, esa
   cantidad queda en null y la app dice "el NWS aún no da pulgadas".
   Si una zona falla, se queda con su pronóstico anterior; la app ya oculta los días que pasaron.
+  Las zonas se piden de a cuatro a la vez (red.en_paralelo) para que la corrida termine antes.
+  Lo que llega del sitio no se copia a ciegas: las temperaturas deben ser creíbles y los nombres de
+  los avisos solo pueden tener letras, números y puntuación simple.
 
 Formato de cada día (igual que antes):
   d fecha, hi/lo máxima y mínima (°F), sky (sun, partly, cloud, rain, snow, mix, storm, fog),
@@ -189,11 +192,19 @@ def probabilidad(valor, texto):
     """La probabilidad de lluvia o nieve (%): el número del NWS si lo trae, o "Chance of precipitation is 40%"."""
     try:
         if valor not in (None, "", "null"):
-            return int(float(valor))
-    except (TypeError, ValueError):
+            return max(0, min(100, int(float(valor))))
+    except (TypeError, ValueError, OverflowError):
         pass
     m = re.search(r"chance of precipitation is (\d+)\s*%", texto or "", re.I)
-    return int(m.group(1)) if m else 0
+    return min(100, int(m.group(1))) if m else 0
+
+
+def temperatura(valor):
+    """La temperatura (°F) como número entero. Lanza ValueError si no es creíble (fuera de -80 a 140)."""
+    t = float(valor)
+    if not -80 <= t <= 140:
+        raise ValueError(f"temperatura rara: {str(valor)[:20]}")
+    return int(t)
 
 
 def _sumar(valores):
@@ -216,7 +227,7 @@ def armar_zona(respuesta, hoy):
     pops = datos.get("pop") or []
     periodos = []
     for i, inicio in enumerate(inicios):
-        periodos.append({"fecha": inicio[:10], "dia": etiquetas[i] == "High", "temp": int(float(temps[i])),
+        periodos.append({"fecha": inicio[:10], "dia": etiquetas[i] == "High", "temp": temperatura(temps[i]),
                          "resumen": resumenes[i] or "", "texto": textos[i] or "",
                          "pop": probabilidad(pops[i] if i < len(pops) else None, textos[i])})
     dias = []
@@ -260,10 +271,11 @@ def armar_avisos(nombres, hoy):
     """Convierte la lista de avisos activos del NWS ("Winter Storm Warning"...) en [{"d": hoy, "n": nombre}].
 
     Esta página no dice qué días cubre cada aviso, así que se anotan para hoy (máx. 6, sin repetir).
+    De cada nombre se quitan los signos que un aviso del NWS no usa (por ejemplo < y >).
     """
     out = []
     for n in nombres or []:
-        n = (n or "").strip()[:60]
+        n = re.sub(r"[^A-Za-z0-9 .,'()/-]", "", str(n or "")).strip()[:60]
         if n and {"d": hoy, "n": n} not in out:
             out.append({"d": hoy, "n": n})
     return out[:6]
@@ -277,17 +289,25 @@ def actualizar(clima, pedir=None):
     """
     pedir = pedir or _json
     hoy = reloj.hoy()
-    notas, buenas = {}, 0
-    for zona, (lat, lon) in ZONAS.items():
+
+    def una(zona):
+        """Pide y arma una zona. Devuelve (pronóstico, None) o (None, motivo por el que falló)."""
         try:
-            nueva = armar_zona(pedir(url_zona(lat, lon)), hoy)
+            nueva = armar_zona(pedir(url_zona(*ZONAS[zona])), hoy)
             if not nueva["days"]:
                 raise ValueError("el pronóstico no trae días")
+            return nueva, None
+        except Exception as e:   # cualquier respuesta rara deja esa zona como estaba, sin frenar las otras
+            return None, str(e)[:300]
+
+    notas, buenas = {}, 0
+    for zona, (nueva, problema) in zip(ZONAS, red.en_paralelo(una, ZONAS)):
+        if nueva:
             clima.setdefault("z", {})[zona] = nueva
             buenas += 1
             notas[zona] = {"ok": True, "mensaje": f"{len(nueva['days'])} días"}
-        except (red.ErrorDeRed, ValueError, KeyError, TypeError, IndexError) as e:
-            notas[zona] = {"ok": False, "mensaje": str(e)[:300]}
+        else:
+            notas[zona] = {"ok": False, "mensaje": problema}
     if buenas:
         clima["at"] = reloj.iso(reloj.ahora())
     return buenas > 0, notas

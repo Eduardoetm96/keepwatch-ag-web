@@ -8,9 +8,12 @@ Cómo:
   - Antes de pedir una página, lee el robots.txt del sitio y no la pide si el sitio lo prohíbe.
   - Espera como máximo 30 segundos por respuesta, reintenta dos veces con pausa
     y no acepta archivos de más de 10 MB.
-  - Solo usa https.
+  - Solo usa https, también cuando el sitio redirige a otra dirección.
+  - Puede pedir varias cosas a la vez (en_paralelo), pocas, para terminar antes sin molestar al sitio.
 No usa librerías de afuera: solo urllib, que viene con Python.
 """
+import concurrent.futures
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -22,37 +25,90 @@ AGENTE = "KeepWatchAg-datos/1.0 (actualizador de precios, horarios y clima)"
 ESPERA_MAX = 30            # segundos por pedido
 TAMANO_MAX = 10 * 1024 * 1024
 REINTENTOS = 2
+A_LA_VEZ = 4               # pedidos al mismo tiempo como máximo (pocos, por cortesía)
 
 _robots = {}  # robots.txt ya leídos, por sitio, para no pedirlos dos veces en la misma corrida
+_candado = threading.Lock()   # para que dos pedidos a la vez no lean el mismo robots.txt dos veces
 
 
 class ErrorDeRed(Exception):
     """Un pedido no se pudo completar (sin conexión, sitio caído, prohibido por robots.txt...)."""
 
 
-def permitido(url):
-    """Dice si el robots.txt del sitio deja a este programa leer `url`.
+class _SoloHttps(urllib.request.HTTPRedirectHandler):
+    """Sigue las redirecciones de un sitio solo si la dirección nueva también es https.
 
-    Si el robots.txt no se puede leer por un error 4xx, se toma como permitido (así lo indica el estándar);
-    si el sitio responde 401/403 al robots.txt, o no responde, se toma como prohibido.
+    Qué hace: corta el pedido si el sitio manda a una dirección http, ftp u otra.
+    Para qué: por http cualquiera en el camino puede cambiar lo que llega (por ejemplo, los precios).
+    Cómo: urllib llama a redirect_request antes de seguir cada redirección.
     """
-    partes = urllib.parse.urlsplit(url)
-    sitio = f"{partes.scheme}://{partes.netloc}"
-    if sitio not in _robots:
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.lower().startswith("https://"):
+            raise urllib.error.URLError(f"el sitio redirige a una dirección sin https: {newurl[:200]}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_abrir = urllib.request.build_opener(_SoloHttps).open
+
+
+def _leer_robots(sitio):
+    """Baja el robots.txt de un sitio y devuelve sus reglas, o un texto con el motivo si el sitio está fallando.
+
+    Sigue el estándar de robots.txt (RFC 9309): un error 4xx al pedirlo (no existe) cuenta como permitido,
+    salvo 401 o 403, que cuentan como prohibido. Si el sitio está fallando (429, 5xx o no responde)
+    se reintenta dos veces con pausa antes de darse por vencido.
+    """
+    problema = ""
+    for intento in range(REINTENTOS + 1):
         rp = urllib.robotparser.RobotFileParser()
         try:
             pedido = urllib.request.Request(sitio + "/robots.txt", headers={"User-Agent": AGENTE})
-            with urllib.request.urlopen(pedido, timeout=ESPERA_MAX) as r:
+            with _abrir(pedido, timeout=ESPERA_MAX) as r:
                 rp.parse(r.read(512 * 1024).decode("utf-8", "replace").splitlines())
+            return rp
         except urllib.error.HTTPError as e:
-            if e.code in (401, 403):
-                rp.disallow_all = True
-            else:
-                rp.allow_all = True
-        except (urllib.error.URLError, TimeoutError, OSError):
-            rp.disallow_all = True
-        _robots[sitio] = rp
-    return _robots[sitio].can_fetch(AGENTE, url)
+            if e.code != 429 and e.code < 500:
+                if e.code in (401, 403):
+                    rp.disallow_all = True
+                else:
+                    rp.allow_all = True
+                return rp
+            problema = f"HTTP {e.code} al leer {sitio}/robots.txt"
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            problema = f"sin respuesta de {sitio}/robots.txt ({getattr(e, 'reason', e)})"
+        if intento < REINTENTOS:
+            time.sleep(5 * (intento + 1))
+    return problema
+
+
+def permitido(url):
+    """Dice si el robots.txt del sitio deja a este programa leer `url`.
+
+    El robots.txt de cada sitio se pide una sola vez por corrida. Si el sitio está fallando lanza
+    ErrorDeRed (con el motivo), y los demás pedidos a ese sitio fallan enseguida, sin volver a esperar.
+    """
+    partes = urllib.parse.urlsplit(url)
+    sitio = f"{partes.scheme}://{partes.netloc}"
+    with _candado:
+        if sitio not in _robots:
+            _robots[sitio] = _leer_robots(sitio)
+        reglas = _robots[sitio]
+    if isinstance(reglas, str):
+        raise ErrorDeRed(reglas)
+    return reglas.can_fetch(AGENTE, url)
+
+
+def en_paralelo(funcion, cosas):
+    """Aplica funcion a cada cosa, hasta A_LA_VEZ al mismo tiempo, y devuelve los resultados en el mismo orden.
+
+    Qué hace: en vez de esperar una descarga para empezar la otra, deja varias esperando juntas.
+    Para qué: casi todo el tiempo de la corrida es esperar al sitio; así las 14 zonas del clima o los
+    10 reportes del USDA tardan como la cuarta parte.
+    Cómo: un grupo de hilos (ThreadPoolExecutor). Cada funcion debe atrapar sus propios errores.
+    """
+    with concurrent.futures.ThreadPoolExecutor(max_workers=A_LA_VEZ) as hilos:
+        return list(hilos.map(funcion, cosas))
 
 
 def bajar(url, aceptar="*/*", sin_cache=False):
@@ -74,7 +130,7 @@ def bajar(url, aceptar="*/*", sin_cache=False):
     for intento in range(REINTENTOS + 1):
         try:
             pedido = urllib.request.Request(url, headers=cabeceras)
-            with urllib.request.urlopen(pedido, timeout=ESPERA_MAX) as r:
+            with _abrir(pedido, timeout=ESPERA_MAX) as r:
                 datos = r.read(TAMANO_MAX + 1)
             if len(datos) > TAMANO_MAX:
                 raise ErrorDeRed(f"archivo demasiado grande: {url}")

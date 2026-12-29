@@ -11,8 +11,8 @@ Cómo:
   1. pdftotext -layout (programa poppler-utils) deja el PDF como texto con las columnas alineadas.
   2. leer_reporte() recorre ese texto línea por línea y reconoce las filas de la tabla con una
      expresión regular (FILA). Todos los estados usan el mismo formato del USDA ("POS Grain Report").
-  3. revisar() descarta cifras raras: precio fuera de $2-$10, mínimo mayor que máximo, promedio fuera
-     del rango, o un salto de más de 10 % contra el día anterior (las mismas reglas que usaba la tarea de Claude).
+  3. revisar() descarta cifras raras: fecha en el futuro, precio fuera de $2-$10, mínimo mayor que máximo,
+     promedio fuera del rango, o un salto de más de 10 % contra el día anterior.
   4. Solo se cambia un estado si el reporte trae una fecha más nueva que la guardada. Si algo falla,
      el estado se queda con sus últimas cifras buenas y el problema queda anotado en data/estado.json.
 
@@ -26,11 +26,12 @@ import re
 import subprocess
 import tempfile
 
-from . import red
+from . import red, reloj
 
 URL_REPORTE = "https://www.ams.usda.gov/mnreports/AMS_{}.pdf"
 LETRAS_FUTURO = "FGHJKMNQUVXZ"   # letras de meses de los contratos de futuros
 SALTO_MAXIMO = 0.10              # 10 %: un cambio mayor se considera sospechoso y no se escribe
+LINEA_MAXIMA = 300               # una fila real del reporte tiene menos de 200 letras; las más largas se saltan
 
 # Nombres de regiones en español. Si el USDA trae una región nueva, se agrega con este nombre.
 ESPANOL = {
@@ -111,7 +112,7 @@ def leer_reporte(texto):
         if re.match(r"[A-Z][A-Za-z/ ]+\s+-\s+[A-Z][A-Za-z ]+$", s) and "Bid" not in s:
             en_campo = s.lower().startswith("country elevator") and "organic" not in s.lower()
             continue
-        if not (en_maiz and en_campo):
+        if not (en_maiz and en_campo) or len(linea) > LINEA_MAXIMA:
             continue
         f = FILA.match(linea)
         if not f:
@@ -141,6 +142,9 @@ def revisar(estado, reporte):
     problemas = []
     if not reporte["fecha"]:
         problemas.append("el reporte no trae fecha")
+    elif reporte["fecha"] > reloj.hoy():
+        # Si se guardara, los reportes de verdad de después parecerían viejos y no entrarían.
+        problemas.append(f"la fecha del reporte está en el futuro ({reporte['fecha']})")
     if not reporte["regiones"]:
         problemas.append("no se encontraron filas de maíz en elevadores del campo")
     if reporte["mes"] is None or reporte["mes"] not in LETRAS_FUTURO:
@@ -205,15 +209,21 @@ def actualizar(datos, bajar_pdf=None):
     """
     if bajar_pdf is None:
         bajar_pdf = lambda numero: pdf_a_texto(red.bajar(URL_REPORTE.format(numero), aceptar="application/pdf", sin_cache=True))
-    cambio, notas = False, {}
-    for i, estado in enumerate(datos["estados"]):
-        numero = estado.get("ams")
-        if not numero:
-            continue  # Michigan y Wisconsin no tienen reporte diario
+    def una(estado):
+        """Baja y lee el reporte de un estado. Devuelve (reporte, None) o (None, motivo por el que falló)."""
         try:
-            reporte = leer_reporte(bajar_pdf(numero))
-        except (red.ErrorDeRed, subprocess.SubprocessError, OSError) as e:
-            notas[estado["code"]] = {"ok": False, "mensaje": f"no se pudo leer el reporte: {e}"}
+            return leer_reporte(bajar_pdf(estado["ams"])), None
+        except (red.ErrorDeRed, subprocess.SubprocessError, OSError, ValueError) as e:
+            return None, f"no se pudo leer el reporte: {e}"[:400]
+
+    # Michigan y Wisconsin no tienen reporte diario (no tienen "ams").
+    pendientes = [(i, e) for i, e in enumerate(datos["estados"]) if e.get("ams")]
+    # Los reportes se bajan de a cuatro; las cifras se revisan y aplican después, una por una y en orden.
+    leidos = red.en_paralelo(una, [e for _, e in pendientes])
+    cambio, notas = False, {}
+    for (i, estado), (reporte, problema) in zip(pendientes, leidos):
+        if problema:
+            notas[estado["code"]] = {"ok": False, "mensaje": problema}
             continue
         if reporte["fecha"] and estado.get("date") and reporte["fecha"] <= estado["date"]:
             notas[estado["code"]] = {"ok": True, "mensaje": f"sin reporte nuevo (el último es del {estado['date']})"}
