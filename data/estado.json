@@ -1,10 +1,10 @@
 {
  "precios": {
-  "desde": "2026-12-29T13:59:15-06:00",
+  "desde": "2026-12-29T14:55:36-06:00",
   "detalle": {
    "NE": {
     "ok": true,
-    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+    "mensaje": "reporte del 2026-12-29, 7 regiones"
    },
    "IA": {
     "ok": true,
@@ -12,35 +12,35 @@
    },
    "SD": {
     "ok": true,
-    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+    "mensaje": "reporte del 2026-12-29, 5 regiones"
    },
    "ND": {
     "ok": true,
-    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+    "mensaje": "reporte del 2026-12-29, 5 regiones"
    },
    "MN": {
     "ok": true,
-    "mensaje": "reporte del 2026-12-29, 1 regiones"
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-29)"
    },
    "KS": {
     "ok": true,
-    "mensaje": "reporte del 2026-12-29, 5 regiones"
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-29)"
    },
    "MO": {
     "ok": true,
-    "mensaje": "reporte del 2026-12-29, 5 regiones"
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-29)"
    },
    "IL": {
     "ok": true,
-    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+    "mensaje": "reporte del 2026-12-29, 7 regiones"
    },
    "IN": {
     "ok": true,
-    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+    "mensaje": "reporte del 2026-12-29, 7 regiones"
    },
    "OH": {
     "ok": true,
-    "mensaje": "reporte del 2026-12-29, 1 regiones"
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-29)"
    }
   }
  },
