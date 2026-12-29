@@ -1,6 +1,6 @@
 {
  "precios": {
-  "desde": "2026-12-28T17:51:15-06:00",
+  "desde": "2026-12-29T13:59:15-06:00",
   "detalle": {
    "NE": {
     "ok": true,
@@ -20,15 +20,15 @@
    },
    "MN": {
     "ok": true,
-    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+    "mensaje": "reporte del 2026-12-29, 1 regiones"
    },
    "KS": {
     "ok": true,
-    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+    "mensaje": "reporte del 2026-12-29, 5 regiones"
    },
    "MO": {
     "ok": true,
-    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+    "mensaje": "reporte del 2026-12-29, 5 regiones"
    },
    "IL": {
     "ok": true,
@@ -40,7 +40,7 @@
    },
    "OH": {
     "ok": true,
-    "mensaje": "sin reporte nuevo (el último es del 2026-12-28)"
+    "mensaje": "reporte del 2026-12-29, 1 regiones"
    }
   }
  },
