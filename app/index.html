@@ -114,6 +114,12 @@ body.typing .tabs{display:none}
 .off{background:var(--corn);color:var(--cornink);font-size:13px;font-weight:700;text-align:center;padding:6px 14px}
 .map{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .map text{font:700 11px var(--body);text-anchor:middle;dominant-baseline:central}
+/* My sales (example): date field, ticket photo and the drawn sample ticket. */
+input[type=date]{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+.photo{display:block;max-width:100%;max-height:45vh;margin:10px auto 0;border-radius:12px;border:1px solid var(--line)}
+.ticket{border:1px dashed var(--muted);border-radius:8px;background:var(--bg);padding:12px;margin-top:12px;font-variant-numeric:tabular-nums}
+.ticket .row{padding:3px 0}
+.sheet input[type=file]{width:100%;min-height:48px;padding:10px 0}
 </style>
 </head>
 <body>
@@ -315,7 +321,7 @@ let S = stored || sample();
 /* a phone with nothing of its own must never overwrite the profile kept in the account */
 const fresh = !stored || untouched(stored);
 
-const ui = {tab:"home", code:null, sheet:null, sim:"ok", note:"", arm:"", armed:"", map:false, wx:false, wxSet:false};
+const ui = {tab:"home", code:null, sheet:null, sim:"ok", note:"", arm:"", armed:"", map:false, wx:false, wxSet:false, pv:"prices", saleBy:"month", salesDemo:false};
 const TABS = ["home","prices","elev","bins","me"];
 
 /* Saving: this browser at once; the Claude account (private per person) when available */
@@ -1079,11 +1085,131 @@ function viewHome(){
   return h;
 }
 
+/* ===== My sales (example only) =====
+   What: a log of corn sales (date, elevator, bushels, price, photo of the scale ticket) with totals by month, day
+   or elevator and the average price the farmer got.
+   Why: to show how a farmer would see what they really earned. It is a sample for the prototype: the sales listed
+   are invented, and what the farmer types lives only in memory (never in S, localStorage or the account), because
+   real sales are money data that need private accounts on a server.
+   How: SAMPLE_SALES holds invented rows dated "n days ago" so they always look recent; mySales holds what was
+   typed during this visit and is gone when the app closes. */
+const SAMPLE_SALES = [[2,0,1000,4.05],[9,1,950,3.98],[9,0,1050,4.02],[23,2,2000,3.95],[40,1,1800,3.90],[58,2,1500,3.84]]
+  .map(([ago, k, bu, price], i) => ({id:"ex" + i, sample:true, ago, names:["Elevador " + "ABC"[k], "Elevator " + "ABC"[k]], bu, price}));
+let mySales = [];
+/* saleList: what: the sales to show, newest first. Why: one list for the totals and the rows.
+   How: the invented ones (on the sample farm, or if asked for) plus the typed ones, each with a real date. */
+function saleList(){
+  const today = Date.parse(now().date);
+  const samples = S.demo || ui.salesDemo ? SAMPLE_SALES.map(x => ({...x, date:new Date(today - x.ago*864e5).toISOString().slice(0, 10)})) : [];
+  return mySales.concat(samples).sort((a, b) => b.date.localeCompare(a.date));
+}
+/* saleElev(x): what: the elevator's name for sale x. Why: the name follows the chosen language.
+   How: invented sales carry both names; typed ones look up the app's elevator and keep the saved name as backup. */
+function saleElev(x){
+  if (x.sample) return x.names[li()];
+  const e = allElev().find(y => y.id === x.elevId);
+  return e ? elevName(e) : x.name;
+}
+/* saleDate(iso, opts): what: a sale's date as words ("27 dic"). Why: short enough for a phone row.
+   How: Intl in the chosen language; UTC so the day never shifts. */
+const saleDate = (iso, opts = {day:"numeric", month:"short"}) => new Intl.DateTimeFormat(S.lang === "es" ? "es-US" : "en-US", {...opts, timeZone:"UTC"}).format(new Date(iso));
+/* saleSum(list): what: bushels, dollars and average price of some sales. Why: used by the total and by each group.
+   How: dollars are bushels x price added up; the average is dollars / bushels, so big loads weigh more. */
+function saleSum(list){
+  const bu = list.reduce((a, x) => a + x.bu, 0), total = list.reduce((a, x) => a + x.bu*x.price, 0);
+  return {bu, total, avg:bu ? total/bu : 0};
+}
+/* saleGroups(list, by): what: totals per month, day or elevator. Why: "how much did I make, and where".
+   How: puts each sale under a key (month, day or elevator name) and adds each pile; elevators go from the most
+   money to the least, months and days keep the newest first. */
+function saleGroups(list, by){
+  const groups = new Map();
+  for (const x of list){
+    const key = by === "elev" ? saleElev(x) : by === "day" ? x.date : x.date.slice(0, 7);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(x);
+  }
+  const out = [...groups].map(([key, rows]) => ({...saleSum(rows), label:by === "elev" ? key : by === "day" ? saleDate(key) : saleDate(key + "-01", {month:"long", year:"numeric"})}));
+  return by === "elev" ? out.sort((a, b) => b.total - a.total) : out;
+}
+/* priceSeg: what: the two-button switch at the top of the Prices tab. Why: sales sit next to prices without a
+   sixth tab. How: the pressed button shows which view (ui.pv) is open. */
+const priceSeg = () => `<div class="seg" style="margin-top:14px">${[["prices", t("Precio del maíz","Corn prices")], ["sales", t("Mis ventas","My sales")]]
+  .map(([v, text]) => `<button type="button" data-act="pv" data-v="${v}" aria-pressed="${ui.pv === v}">${text}</button>`).join("")}</div>`;
+/* viewSales: what: the "My sales" screen. Why: total earned, average price, summaries and each sale with its ticket.
+   How: builds the HTML from saleList(); compares the average with the latest USDA average of the main region. */
+function viewSales(){
+  const list = saleList(), {s, r} = primary(), all = saleSum(list);
+  const add = `<button type="button" class="btn main full" data-act="newSale">+ ${t("Anotar una venta","Log a sale")}</button>`;
+  let h = priceSeg() + `<h2>${t("Mis ventas","My sales")}</h2>
+    <p class="tiny"><span class="tag sample">${t("ejemplo","example")}</span> ${t("Así se vería. Las ventas de muestra son inventadas y lo que usted anote aquí no se guarda. Guardar ventas de verdad necesita cuentas privadas en un servidor.","This is how it would look. The sample sales are invented and what you log here is not saved. Saving real sales needs private accounts on a server.")}</p>`;
+  if (!list.length) return h + `<div class="card"><p>${t("Todavía no ha anotado ventas.","No sales logged yet.")}</p><button type="button" class="btn small" data-act="saleDemo">${t("Ver con ventas de ejemplo","Show sample sales")}</button></div>` + add;
+  const diff = r ? Math.round((r[6] - all.avg)*100) : 0;
+  h += `<div class="card green"><div class="lbl">${t("Ha vendido por","You have sold for")}</div>
+    <div class="big">${money(all.total)}</div>
+    <div class="tiny">${num(all.bu)} bu · ${t("precio promedio","average price")} <b>$${cents(all.avg)}</b></div>${r ? `<div class="tiny" style="margin-top:6px">${t("Último promedio USDA","Latest USDA average")} (${esc(s[S.lang])}, ${esc(r[li()])}, ${saleDate(s.date)}): $${cents(r[6])}${diff ? ` · ${Math.abs(diff)} ¢ ${diff > 0 ? t("más que su promedio","above your average") : t("menos que su promedio","below your average")}` : ""}</div>` : ""}</div>`;
+  h += `<h2>${t("Cuánto ganó","What you made")}</h2><div class="seg">${[["month", t("Por mes","By month")], ["day", t("Por día","By day")], ["elev", t("Por elevador","By elevator")]]
+    .map(([v, text]) => `<button type="button" data-act="saleBy" data-v="${v}" aria-pressed="${ui.saleBy === v}">${text}</button>`).join("")}</div>
+    <div class="card"><ul class="list">${saleGroups(list, ui.saleBy).map(g => `<li><span><b>${esc(g.label)}</b><br><span class="tiny">${num(g.bu)} bu · $${cents(g.avg)}</span></span><span class="mid">${money(g.total)}</span></li>`).join("")}</ul></div>`;
+  h += `<h2>${t("Cada venta","Each sale")}</h2><div class="card"><ul class="list">${list.map(x => `<li><span><b>${esc(saleElev(x))}</b><br><span class="tiny">${saleDate(x.date)} · ${num(x.bu)} bu × $${cents(x.price)} = <b>${money(x.bu*x.price)}</b></span></span><button type="button" class="btn small" data-act="sale" data-v="${esc(x.id)}">${t("Boleta","Ticket")}</button></li>`).join("")}</ul></div>`;
+  return h + add;
+}
+/* saleSheet: what: the form to log a sale. Why: to try how logging one would feel.
+   How: date (today by default), elevator list, bushels, price and an optional photo taken or picked on the phone. */
+function saleSheet(){
+  const today = now().date, p = ui.sheet.photo;
+  return `<div class="row"><h3 id="sheetT">${t("Anotar una venta","Log a sale")}</h3><button type="button" class="btn small" data-act="close">${t("Cerrar","Close")}</button></div><form id="form" novalidate>
+    <p class="tiny" style="margin-top:8px"><span class="tag sample">${t("ejemplo","example")}</span> ${t("No se guarda ni se envía: se borra al cerrar la app.","Not saved or sent: it is erased when you close the app.")}</p>
+    ${field("f-date", t("Fecha","Date"), today, `type="date" max="${today}"`)}
+    <label for="f-elev">${t("Elevador","Elevator")}</label><select id="f-elev">${sorted().map(e => `<option value="${esc(e.id)}">${esc(elevName(e))}</option>`).join("")}</select>
+    <div class="two"><div>${field("f-sbu", "Bushels", "", 'type="text" inputmode="numeric"')}</div><div>${field("f-sprice", t("Precio por bushel ($)","Price per bushel ($)"), "", 'type="text" inputmode="decimal"')}</div></div>
+    <label for="f-photo">${t("Foto de la boleta (opcional)","Photo of the ticket (optional)")}</label><input type="file" id="f-photo" accept="image/*">
+    <img class="photo" id="f-preview" alt="${t("Foto de la boleta","Ticket photo")}"${p ? ` src="${esc(p)}"` : " hidden"}>
+    <p class="err" id="err" role="alert"></p><button type="submit" class="btn main full">${t("Anotar","Log it")}</button></form>`;
+}
+/* readPhoto(input): what: shows the chosen ticket photo. Why: so the farmer sees the right picture was taken.
+   How: reads the file on the phone (nothing is uploaded) and keeps it with the open form; ignores non-pictures and
+   a form that was closed while the file was being read. */
+function readPhoto(input){
+  const file = input.files && input.files[0], sheet = ui.sheet;
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (ui.sheet !== sheet) return;
+    sheet.photo = reader.result;
+    $("f-preview").src = reader.result; $("f-preview").hidden = false;
+  };
+  reader.readAsDataURL(file);
+}
+/* saveSale: what: checks the form and adds the sale. Why: bad numbers would spoil the totals.
+   How: needs a date up to today, bushels above zero and a price from $1 to $20; adds it to mySales (memory only)
+   and redraws. It does not call save(), so nothing reaches storage. */
+function saveSale(){
+  const date = val("f-date"), bu = toBu(val("f-sbu")), price = toPrice(val("f-sprice")), e = allElev().find(x => x.id === val("f-elev"));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > now().date) return fail(t("Escoja una fecha de hoy o anterior.","Pick today or an earlier date."));
+  if (!(bu > 0 && bu <= 1000000)) return fail(t("Escriba los bushels solo con números, por ejemplo 950.","Write bushels with numbers only, for example 950."));
+  if (!(price >= 1 && price <= 20)) return fail(t("Escriba un precio entre $1 y $20.","Enter a price from $1 to $20."));
+  mySales = mySales.concat({id:"my" + uid(), date, bu, price, elevId:e?.id, name:e ? elevName(e) : "", photo:ui.sheet.photo || ""});
+  closeSheet(); render();
+}
+/* saleViewSheet: what: one sale with its ticket. Why: to check a payment against the scale ticket.
+   How: a typed sale shows its photo (if any) and can be deleted; an invented one shows a drawn sample ticket. */
+function saleViewSheet(){
+  const x = saleList().find(y => y.id === ui.sheet.id);
+  const line = (k, v) => `<div class="row"><span>${k}</span><b>${v}</b></div>`;
+  return `<div class="row"><h3 id="sheetT">${t("Boleta de la venta","Sale ticket")}</h3><button type="button" class="btn small" data-act="close">${t("Cerrar","Close")}</button></div>
+    <div class="ticket">${x.sample ? `<p><b>${t("BOLETA DE BÁSCULA · EJEMPLO","SCALE TICKET · SAMPLE")}</b></p>` : ""}
+    ${line(t("Elevador","Elevator"), esc(saleElev(x)))}${line(t("Fecha","Date"), saleDate(x.date, {day:"numeric", month:"long", year:"numeric"}))}${line("Bushels", num(x.bu))}${line(t("Precio","Price"), "$" + cents(x.price))}${line("Total", money(x.bu*x.price))}</div>
+    ${x.photo ? `<img class="photo" alt="${t("Foto de la boleta","Ticket photo")}" src="${esc(x.photo)}">` : x.sample ? "" : `<p class="tiny">${t("Sin foto.","No photo.")}</p>`}
+    ${x.sample ? "" : `<button type="button" class="btn danger full" data-act="del">${ui.arm === "del" ? t("Toque otra vez para borrar","Tap again to delete") : t("Borrar esta venta","Delete this sale")}</button>`}`;
+}
+
 /* viewPrices: the Prices tab: state and region picker, every region's range and basis, a small map and price alerts. */
 function viewPrices(){
   const code = ui.code || S.states[0].code, s = stateOf(code) || STATES[0];
   const saved = S.states.find(x => x.code === s.code);
-  let h = `<h2>${t("Precio del maíz","Corn prices")}</h2>
+  if (ui.pv === "sales") return viewSales();
+  let h = priceSeg() + `<h2>${t("Precio del maíz","Corn prices")}</h2>
     <label for="pState">${t("Estado","State")}</label><select id="pState">${STATES.map(x => `<option value="${x.code}"${x.code === s.code ? " selected" : ""}>${esc(x[S.lang])}${S.states.some(y => y.code === x.code) ? " ★" : ""}${x.regions.length ? "" : t(" (sin reporte)"," (no report)")}</option>`).join("")}</select>
     <button type="button" class="btn full" data-act="favState" data-v="${s.code}">${saved ? (S.states[0].code === s.code ? t("★ Es su estado principal","★ This is your main state") : t("Hacer mi estado principal","Make my main state")) : t("☆ Añadir a mis estados","☆ Add to my states")}</button>`;
   if (!s.regions.length) return h + `<div class="card" style="margin-top:12px">${t("El USDA no publica un reporte diario de maíz para este estado, así que no ponemos cifras.","USDA publishes no daily corn report for this state, so we show no figures.")}</div>`;
@@ -1249,7 +1375,7 @@ function render(){
   document.documentElement.lang = S.lang;
   $("langBtn").textContent = t("EN","ES");
   $("langBtn").setAttribute("aria-label", t("Switch to English","Cambiar a español"));
-  $("proto").textContent = t("Prototipo · precios del USDA y tiempo del NWS; sensores, esperas y pagos son de ejemplo","Prototype · USDA prices and NWS weather; sensors, waits and payments are examples");
+  $("proto").textContent = t("Prototipo · precios del USDA y tiempo del NWS; sensores, esperas, ventas y pagos son de ejemplo","Prototype · USDA prices and NWS weather; sensors, waits, sales and payments are examples");
   trackHours();
   trackWx();
   $("main").innerHTML = {home:viewHome, prices:viewPrices, elev:viewElev, bins:viewBins, me:viewMe}[ui.tab]();
@@ -1275,6 +1401,8 @@ function sheetHtml(){
   if (kind === "bank") return bankSheet();
   if (kind === "visit") return visitSheet();
   if (kind === "report") return reportSheet();
+  if (kind === "sale") return saleSheet();
+  if (kind === "saleView") return saleViewSheet();
   if (kind === "bin"){
     const b = S.bins.find(x => x.id === id) || {name:"Silo " + (S.bins.length + 1), cap:10000, bu:0, cables:1, per:8, site:ui.sheet.site};
     return head(id ? t("Editar silo","Edit bin") : t("Nuevo silo","New bin")) + field("f-name", t("Nombre","Name"), b.name, 'type="text" maxlength="30"') +
@@ -1341,6 +1469,7 @@ const fail = msg => { $("err").textContent = msg; };
 /* submit: checks and saves what was typed in the open sheet; on a mistake it shows the error and keeps the sheet open. */
 function submit(){
   const {kind, id} = ui.sheet;
+  if (kind === "sale") return saveSale();
   if (kind === "hire" || kind === "visit"){
     const old = kind === "hire" ? S.svc[ui.sheet.site] : null, needsContact = !old?.visited;
     const cname = val("f-cname"), phone = val("f-phone").replace(/[^0-9+\- ().]/g, "");
@@ -1417,6 +1546,7 @@ function remove(){
     b.textContent = bins ? t(`Toque otra vez: se borran el lugar y ${bins === 1 ? "su silo" : "sus " + bins + " silos"}`, `Tap again: deletes the site and its ${bins === 1 ? "bin" : bins + " bins"}`) : t("Toque otra vez para borrar","Tap again to delete");
     return;
   }
+  if (kind === "saleView") mySales = mySales.filter(x => x.id !== id);
   if (kind === "bin") S.bins = S.bins.filter(x => x.id !== id);
   if (kind === "site"){ S.sites = S.sites.filter(x => x.id !== id); S.bins = S.bins.filter(x => x.site !== id); delete S.svc[id]; }
   if (kind === "elev"){ S.mine = S.mine.filter(x => x.id !== id); S.favs = S.favs.filter(x => x !== id); }
@@ -1433,7 +1563,7 @@ document.addEventListener("click", ev => {
   switch (a){
     case "lang": S.lang = S.lang === "es" ? "en" : "es"; save(); render(); if (ui.sheet) $("sheet").innerHTML = sheetHtml(); break;
     case "tab": go(v); break;
-    case "seeState": ui.code = v; go("prices"); break;
+    case "seeState": ui.code = v; ui.pv = "prices"; go("prices"); break;
     case "start": if (ui.armed !== "start"){ ui.armed = "start"; render(); } else { S = withoutSample(S); ui.sim = "ok"; save(); go("bins"); } break;
     case "reset": if (ui.armed !== "reset"){ ui.armed = "reset"; render(); } else { const l = S.lang; S = sample(); S.lang = l; ui.sim = "ok"; save(); go("home"); } break;
     case "map": ui.map = !ui.map; render(); break;
@@ -1482,6 +1612,11 @@ document.addEventListener("click", ev => {
     case "newBin": openSheet({kind:"bin", site:v}); break;
     case "editBin": openSheet({kind:"bin", id:v}); break;
     case "editSite": openSheet({kind:"site", id:v}); break;
+    case "pv": ui.pv = v; render(); break;
+    case "saleBy": { ui.saleBy = v; const y = scrollY; render(); scrollTo(0, y); break; }
+    case "saleDemo": ui.salesDemo = true; render(); break;
+    case "newSale": openSheet({kind:"sale"}); break;
+    case "sale": openSheet({kind:"saleView", id:v}); break;
     case "close": closeSheet(); break;
     case "del": remove(); break;
   }
@@ -1490,6 +1625,7 @@ document.addEventListener("submit", ev => { ev.preventDefault(); if (ui.sheet) s
 document.addEventListener("change", ev => {
   const el = ev.target;
   if (ui.sheet){
+    if (el.id === "f-photo") readPhoto(el);
     if (ui.sheet.kind === "hire" && el.name === "plan"){ ui.sheet.plan = el.value; updateHire(); }
     if (ui.sheet.kind === "hire" && (el.id === "f-n" || el.id === "f-oz") && hireCount()){ ui.sheet.oz = hireOz(); $("f-oz").value = ui.sheet.oz; updateHire(); }
     /* a new alert suggests a price just past the latest one, in the chosen direction */
@@ -1548,7 +1684,7 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TAB
 setInterval(() => { if (!ui.sheet && !typing() && (ui.tab === "home" || ui.tab === "elev")){ const y = scrollY; render(); scrollTo(0, y); } }, 60000);
 
 /* Keep what was open and typed when the page gets a new version */
-window.claude?.hot?.snapshot?.(() => ({tab:ui.tab, code:ui.code, sheet:ui.sheet, f:ui.sheet ? Object.fromEntries([...$("sheet").querySelectorAll("input,select,textarea")].map(e => [e.id, e.value])) : null}));
+window.claude?.hot?.snapshot?.(() => ({tab:ui.tab, code:ui.code, sheet:ui.sheet, f:ui.sheet ? Object.fromEntries([...$("sheet").querySelectorAll("input:not([type=file]),select,textarea")].map(e => [e.id, e.value])) : null}));
 /* start(saved): first draw of the app; restores the tab and open sheet when claude.ai reloads a new version of the page. */
 function start(saved){
   const h = location.hash.slice(1);
