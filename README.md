@@ -25,7 +25,7 @@ Probarlo en tu computadora (Python 3):
     python3 -m unittest
     python3 -m actualizador todo      # o: precios, clima, horarios, paginas
 
-Fuentes: USDA AMS (reportes diarios de granos), api.weather.gov y las páginas públicas de cada elevador. Se respeta el `robots.txt` de cada sitio. Los precios son de referencia; el precio real lo da cada elevador.
+Fuentes: USDA AMS (reportes diarios de granos), el NWS en forecast.weather.gov y las páginas públicas de cada elevador. Se respeta el `robots.txt` de cada sitio. Los precios son de referencia; el precio real lo da cada elevador.
 
 Las alertas, las temperaturas de los silos y los formularios de la app son de ejemplo: no envían ni cobran nada.
 

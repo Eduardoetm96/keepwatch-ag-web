@@ -45,13 +45,11 @@ def correr(parte):
         anotar(estado, "precios", notas)
     if parte in ("clima", "todo"):
         datos = archivos.leer_json(archivos.CLIMA)
-        puntos = archivos.leer_json(archivos.PUNTOS_NWS, {})
         try:
-            _, notas = clima.actualizar(datos, puntos)
+            _, notas = clima.actualizar(datos)
         except Exception as e:
             notas = {"error": {"ok": False, "mensaje": f"{type(e).__name__}: {e}"[:300]}}
         archivos.escribir_json(archivos.CLIMA, datos)
-        archivos.escribir_json(archivos.PUNTOS_NWS, puntos)
         anotar(estado, "clima", notas)
     if parte in ("horarios", "todo"):
         datos = archivos.leer_json(archivos.HORARIOS)

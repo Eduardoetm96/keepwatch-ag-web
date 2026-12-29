@@ -19,7 +19,6 @@ PRECIOS = DATA / "precios.json"    # precios del maíz por estado (bloque STATES
 HORARIOS = DATA / "horarios.json"  # elevadores y sus horarios (bloque ELEV de la app)
 CLIMA = DATA / "clima.json"        # pronóstico por zona (bloque WXD de la app)
 ESTADO = DATA / "estado.json"      # resultado de la última corrida de cada fuente
-PUNTOS_NWS = DATA / "nws_puntos.json"  # direcciones de la cuadrícula del NWS por zona (casi nunca cambian)
 
 WEB = RAIZ / "web" / "index.html"
 APP_FUENTE = RAIZ / "app" / "src.html"

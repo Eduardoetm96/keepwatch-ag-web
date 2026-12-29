@@ -22,7 +22,7 @@ class CorridaSinInternet(unittest.TestCase):
         for carpeta in ("data", "app", "web"):
             shutil.copytree(RAIZ / carpeta, self.tmp / carpeta)
         rutas = {"DATA": "data", "PRECIOS": "data/precios.json", "HORARIOS": "data/horarios.json",
-                 "CLIMA": "data/clima.json", "ESTADO": "data/estado.json", "PUNTOS_NWS": "data/nws_puntos.json",
+                 "CLIMA": "data/clima.json", "ESTADO": "data/estado.json",
                  "WEB": "web/index.html", "APP_FUENTE": "app/src.html", "APP": "app/index.html"}
         self.parches = [mock.patch.object(archivos, k, self.tmp / v) for k, v in rutas.items()]
 
