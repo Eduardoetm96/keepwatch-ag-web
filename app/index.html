@@ -62,7 +62,7 @@ header .wrap{display:flex;align-items:center;gap:8px;min-height:56px}
 .btn.full{width:100%;margin-top:8px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .card.green .btn:not(.main){background:transparent;color:var(--onfield);border-color:rgba(255,255,255,.4)}
-select,input[type=text],input[type=tel],input[type=number],input[type=time]{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+select,input[type=text],input[type=tel],input[type=number],input[type=time],input[type=email]{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)}
 label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
 .check{display:flex;align-items:center;gap:12px;min-height:48px;margin:0;font-weight:500;cursor:pointer}
 .check input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--corn)}
@@ -1136,6 +1136,38 @@ function saleGroups(list, by){
    sixth tab. How: the pressed button shows which view (ui.pv) is open. */
 const priceSeg = () => `<div class="seg" style="margin-top:14px">${[["prices", t("Precio del maíz","Corn prices")], ["sales", t("Mis ventas","My sales")]]
   .map(([v, text]) => `<button type="button" data-act="pv" data-v="${v}" aria-pressed="${ui.pv === v}">${text}</button>`).join("")}</div>`;
+/* ===== Summary by email (example only) =====
+   What: where the farmer would get a summary of their sales and how often: daily, weekly, monthly, yearly or never.
+   Why: to show the choice. Nothing is sent: the prototype has no accounts and no server. The real app would fill in
+   the account's email and send from a server.
+   How: the choice lives only in memory, like the typed sales (never in S, localStorage or the account), and starts
+   at "never" so nobody gets mail they did not ask for. The address shown is a made-up one. */
+const mail = {to:"granjero@example.com", every:"no"};
+/* mailNote: what: the line under the two fields. Why: says what the choice would do, and that it is an example.
+   How: no summaries, a wrong-looking address, or the frequency and address chosen. */
+function mailNote(){
+  const example = t("Es un ejemplo: no se envía nada y esto no se guarda.","This is an example: nothing is sent and this is not saved.");
+  const often = {day:t("diario","daily"), week:t("semanal","weekly"), month:t("mensual","monthly"), year:t("anual","yearly")}[mail.every];
+  if (!often) return t("No recibirá resúmenes.","You will get no summaries.") + " " + example;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail.to)) return t("Revise el correo, por ejemplo nombre@example.com.","Check the email, for example name@example.com.");
+  return t(`En la app real le llegaría un resumen ${often} a ${mail.to}.`, `In the real app a ${often} summary would go to ${mail.to}.`) + " " + example;
+}
+/* mailCard: what: the "Summary by email" card at the end of "My sales". Why: the choice sits next to the sales it
+   would summarize. How: an email field and a list of frequencies, with mailNote() below. */
+function mailCard(){
+  return `<h2>${t("Resumen por correo","Summary by email")}</h2><div class="card">
+    ${field("mailTo", t("Su correo","Your email"), mail.to, 'type="email" autocomplete="off" inputmode="email"')}
+    <p class="tiny" style="margin-top:4px">${t("En la app real ya vendría puesto el de su cuenta.","The real app would already fill in your account's email.")}</p>
+    <label for="mailEvery">${t("¿Cada cuánto?","How often?")}</label><select id="mailEvery">${[["no", t("No enviarme","Do not send")], ["day", t("Cada día","Every day")], ["week", t("Cada semana","Every week")], ["month", t("Cada mes","Every month")], ["year", t("Cada año","Every year")]]
+      .map(([v, text]) => `<option value="${v}"${mail.every === v ? " selected" : ""}>${text}</option>`).join("")}</select>
+    <p class="tiny" id="mailNote" role="status" style="margin-top:10px">${esc(mailNote())}</p></div>`;
+}
+/* setMail(key, value): what: keeps the address or the frequency and rewrites the line below. Why: the whole screen
+   is not redrawn, so the keyboard stays open while typing. How: writes to mail, then sets the line's text. */
+function setMail(key, value){
+  mail[key] = value.trim();
+  if ($("mailNote")) $("mailNote").textContent = mailNote();
+}
 /* viewSales: what: the "My sales" screen. Why: total earned, average price, summaries and each sale with its ticket.
    How: builds the HTML from saleList(); compares the average with the latest USDA average of the main region. */
 function viewSales(){
@@ -1143,7 +1175,7 @@ function viewSales(){
   const add = `<button type="button" class="btn main full" data-act="newSale">+ ${t("Anotar una venta","Log a sale")}</button>`;
   let h = priceSeg() + `<h2>${t("Mis ventas","My sales")}</h2>
     <p class="tiny"><span class="tag sample">${t("ejemplo","example")}</span> ${t("Así se vería. Las ventas de muestra son inventadas y lo que usted anote aquí no se guarda. Guardar ventas de verdad necesita cuentas privadas en un servidor.","This is how it would look. The sample sales are invented and what you log here is not saved. Saving real sales needs private accounts on a server.")}</p>`;
-  if (!list.length) return h + `<div class="card"><p>${t("Todavía no ha anotado ventas.","No sales logged yet.")}</p><button type="button" class="btn small" data-act="saleDemo">${t("Ver con ventas de ejemplo","Show sample sales")}</button></div>` + add;
+  if (!list.length) return h + `<div class="card"><p>${t("Todavía no ha anotado ventas.","No sales logged yet.")}</p><button type="button" class="btn small" data-act="saleDemo">${t("Ver con ventas de ejemplo","Show sample sales")}</button></div>` + add + mailCard();
   const diff = r ? Math.round((r[6] - all.avg)*100) : 0;
   h += `<div class="card green"><div class="lbl">${t("Ha vendido por","You have sold for")}</div>
     <div class="big">${money(all.total)}</div>
@@ -1152,7 +1184,7 @@ function viewSales(){
     .map(([v, text]) => `<button type="button" data-act="saleBy" data-v="${v}" aria-pressed="${ui.saleBy === v}">${text}</button>`).join("")}</div>
     <div class="card"><ul class="list">${saleGroups(list, ui.saleBy).map(g => `<li><span><b>${esc(g.label)}</b><br><span class="tiny">${num(g.bu)} bu · $${cents(g.avg)}</span></span><span class="mid">${money(g.total)}</span></li>`).join("")}</ul></div>`;
   h += `<h2>${t("Cada venta","Each sale")}</h2><div class="card"><ul class="list">${list.map(x => `<li><span><b>${esc(saleElev(x))}</b><br><span class="tiny">${saleDate(x.date)} · ${num(x.bu)} bu × $${cents(x.price)} = <b>${money(x.bu*x.price)}</b></span></span><button type="button" class="btn small" data-act="sale" data-v="${esc(x.id)}">${t("Boleta","Ticket")}</button></li>`).join("")}</ul></div>`;
-  return h + add;
+  return h + add + mailCard();
 }
 /* saleSheet: what: the form to log a sale. Why: to try how logging one would feel.
    How: date (today by default), elevator list, bushels, price and an optional photo taken or picked on the phone. */
@@ -1653,6 +1685,7 @@ document.addEventListener("change", ev => {
   else if (el.id === "eSite"){ S.siteSel = el.value; save(); render(); }
   else if (el.id === "wxZone"){ S.zone = el.value; const y = scrollY; save(); render(); scrollTo(0, y); $("wxZone")?.focus({preventScroll:true}); }
   else if (el.id === "mName"){ S.name = el.value.trim(); save(); }
+  else if (el.id === "mailEvery") setMail("every", el.value);
   else if (el.dataset.n){
     const k = el.dataset.n;
     if (el.type === "checkbox") S.notif[k] = el.checked;
@@ -1664,6 +1697,7 @@ document.addEventListener("change", ev => {
   }
 });
 /* save the name while it is typed, not only when the field is left */
+document.addEventListener("input", ev => { if (ev.target.id === "mailTo") setMail("to", ev.target.value); });
 document.addEventListener("input", ev => { if (ev.target.id === "mName"){ S.name = ev.target.value.trim(); save(); } });
 document.addEventListener("input", ev => {
   if (ui.sheet?.kind !== "hire") return;
