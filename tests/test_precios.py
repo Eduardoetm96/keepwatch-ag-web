@@ -13,7 +13,8 @@ import unittest
 from actualizador import precios
 
 AQUI = pathlib.Path(__file__).parent
-DATOS = json.loads((AQUI.parent / "data" / "precios.json").read_text(encoding="utf-8"))
+# Copia fija de data/precios.json del 28 de diciembre (el archivo de data/ cambia solo cada día).
+DATOS = json.loads((AQUI / "muestras" / "precios_base.json").read_text(encoding="utf-8"))
 
 
 def muestra(nombre):

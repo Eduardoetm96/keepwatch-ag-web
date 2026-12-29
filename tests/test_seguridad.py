@@ -27,12 +27,13 @@ class Red(unittest.TestCase):
     def tearDown(self):
         red._robots.clear()
 
-    def test_redireccion_sin_https_se_rechaza(self):
-        pedido = urllib.request.Request("https://ejemplo.gov/a")
+    def test_redireccion_a_http_se_sigue_por_https(self):
+        pedido = urllib.request.Request("https://ejemplo.gov/A.pdf")
         sigue = red._SoloHttps().redirect_request
+        nuevo = sigue(pedido, None, 302, "Found", {}, "http://ejemplo.gov:80/a.pdf?x=1")
+        self.assertEqual(nuevo.full_url, "https://ejemplo.gov/a.pdf?x=1")
         with self.assertRaises(urllib.error.URLError):
-            sigue(pedido, None, 302, "Found", {}, "http://ejemplo.gov/a")
-        self.assertIsNotNone(sigue(pedido, None, 302, "Found", {}, "https://ejemplo.gov/b"))
+            sigue(pedido, None, 302, "Found", {}, "ftp://ejemplo.gov/a.pdf")
 
     def test_robots_se_reintenta_si_el_sitio_falla_un_momento(self):
         falla = urllib.error.HTTPError("https://ejemplo.gov/robots.txt", 503, "no", {}, None)
@@ -86,12 +87,12 @@ class DatosRaros(unittest.TestCase):
     def test_reporte_con_fecha_futura_se_rechaza(self):
         reporte = precios.leer_reporte((AQUI / "muestras" / "reporte_ne.txt").read_text(encoding="utf-8"))
         reporte["fecha"] = "2027-12-28"
-        datos = json.loads((AQUI.parent / "data" / "precios.json").read_text(encoding="utf-8"))
+        datos = json.loads((AQUI / "muestras" / "precios_base.json").read_text(encoding="utf-8"))
         ne = next(e for e in datos["estados"] if e["code"] == "NE")
         self.assertTrue(any("futuro" in p for p in precios.revisar(ne, reporte)))
 
     def test_un_reporte_ilegible_no_frena_los_demas_estados(self):
-        datos = json.loads((AQUI.parent / "data" / "precios.json").read_text(encoding="utf-8"))
+        datos = json.loads((AQUI / "muestras" / "precios_base.json").read_text(encoding="utf-8"))
         def falla(numero):
             raise ValueError("fecha imposible")
         cambio, notas = precios.actualizar(datos, bajar_pdf=falla)

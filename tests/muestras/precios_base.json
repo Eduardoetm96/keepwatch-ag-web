@@ -1,0 +1,578 @@
+{
+ "estados": [
+  {
+   "code": "NE",
+   "es": "Nebraska",
+   "en": "Nebraska",
+   "ams": "3225",
+   "title": "Nebraska Daily Elevator Grain Bids",
+   "date": "2026-12-28",
+   "month": "H",
+   "home": "East",
+   "regions": [
+    [
+     "Noroeste",
+     "Northwest",
+     4.215,
+     4.625,
+     -16,
+     25,
+     4.4675
+    ],
+    [
+     "Suroeste",
+     "Southwest",
+     4.075,
+     4.425,
+     -30,
+     5,
+     4.275
+    ],
+    [
+     "Centro",
+     "Central",
+     3.955,
+     4.215,
+     -42,
+     -16,
+     4.099
+    ],
+    [
+     "Noreste",
+     "Northeast",
+     4.175,
+     4.185,
+     -20,
+     -19,
+     4.18
+    ],
+    [
+     "Sur",
+     "South",
+     4.025,
+     4.115,
+     -35,
+     -26,
+     4.0717
+    ],
+    [
+     "Este",
+     "East",
+     3.925,
+     4.095,
+     -45,
+     -28,
+     4.02
+    ],
+    [
+     "Sureste",
+     "Southeast",
+     3.955,
+     4.035,
+     -42,
+     -34,
+     4.013
+    ]
+   ]
+  },
+  {
+   "code": "IA",
+   "es": "Iowa",
+   "en": "Iowa",
+   "ams": "2850",
+   "title": "Iowa Daily Cash Grain Bids",
+   "date": "2026-12-28",
+   "month": "H",
+   "avg": [
+    "Promedio del estado",
+    "State average",
+    4.08
+   ],
+   "regions": [
+    [
+     "Noroeste",
+     "Northwest",
+     4.075,
+     4.245,
+     -30,
+     -13,
+     4.145
+    ],
+    [
+     "Centro norte",
+     "North Central",
+     3.925,
+     4.155,
+     -45,
+     -22,
+     4.06
+    ],
+    [
+     "Noreste",
+     "Northeast",
+     3.915,
+     4.155,
+     -46,
+     -22,
+     4.0406
+    ],
+    [
+     "Suroeste",
+     "Southwest",
+     4.025,
+     4.225,
+     -35,
+     -15,
+     4.1293
+    ],
+    [
+     "Centro sur",
+     "South Central",
+     4.045,
+     4.225,
+     -33,
+     -15,
+     4.1064
+    ],
+    [
+     "Sureste",
+     "Southeast",
+     3.915,
+     4.275,
+     -46,
+     -10,
+     4.0317
+    ]
+   ]
+  },
+  {
+   "code": "SD",
+   "es": "Dakota del Sur",
+   "en": "South Dakota",
+   "ams": "3186",
+   "title": "South Dakota Daily Grain Bids",
+   "date": "2026-12-28",
+   "month": "H",
+   "regions": [
+    [
+     "Centro norte",
+     "North Central",
+     3.525,
+     3.625,
+     -85,
+     -75,
+     3.5779
+    ],
+    [
+     "Noreste",
+     "Northeast",
+     3.455,
+     3.725,
+     -92,
+     -65,
+     3.5761
+    ],
+    [
+     "Sureste",
+     "Southeast",
+     3.775,
+     4.015,
+     -60,
+     -36,
+     3.8896
+    ],
+    [
+     "Centro",
+     "Central",
+     3.475,
+     3.625,
+     -90,
+     -75,
+     3.575
+    ],
+    [
+     "Centro este",
+     "East Central",
+     3.475,
+     3.955,
+     -90,
+     -42,
+     3.7268
+    ]
+   ]
+  },
+  {
+   "code": "ND",
+   "es": "Dakota del Norte",
+   "en": "North Dakota",
+   "ams": "3878",
+   "title": "North Dakota Daily Grain Bids",
+   "date": "2026-12-28",
+   "month": "H",
+   "regions": [
+    [
+     "Noroeste",
+     "Northwest",
+     3.725,
+     3.725,
+     -65,
+     -65,
+     3.725
+    ],
+    [
+     "Centro norte",
+     "North Central",
+     3.575,
+     3.775,
+     -80,
+     -60,
+     3.6917
+    ],
+    [
+     "Noreste",
+     "Northeast",
+     3.775,
+     3.775,
+     -60,
+     -60,
+     3.775
+    ],
+    [
+     "Centro",
+     "Central",
+     3.675,
+     3.825,
+     -70,
+     -55,
+     3.7417
+    ],
+    [
+     "Centro este",
+     "East Central",
+     3.675,
+     3.825,
+     -70,
+     -55,
+     3.7694
+    ]
+   ]
+  },
+  {
+   "code": "MN",
+   "es": "Minnesota (sur)",
+   "en": "Minnesota (south)",
+   "ams": "3049",
+   "title": "Southern Minnesota Daily Grain Bids",
+   "date": "2026-12-28",
+   "month": "H",
+   "regions": [
+    [
+     "Sur",
+     "South",
+     3.825,
+     4.075,
+     -55,
+     -30,
+     3.975
+    ]
+   ]
+  },
+  {
+   "code": "KS",
+   "es": "Kansas",
+   "en": "Kansas",
+   "ams": "2886",
+   "title": "Kansas Daily Grain Bids",
+   "date": "2026-12-28",
+   "month": "H",
+   "regions": [
+    [
+     "Noroeste",
+     "Northwest",
+     4.225,
+     4.225,
+     -15,
+     -15,
+     4.225
+    ],
+    [
+     "Suroeste",
+     "Southwest",
+     4.425,
+     4.625,
+     5,
+     25,
+     4.5163
+    ],
+    [
+     "Sur",
+     "South",
+     4.475,
+     4.475,
+     10,
+     10,
+     4.475
+    ],
+    [
+     "Oeste",
+     "West",
+     4.075,
+     4.425,
+     -30,
+     5,
+     4.2875
+    ],
+    [
+     "Centro",
+     "Central",
+     4.025,
+     4.025,
+     -35,
+     -35,
+     4.025
+    ]
+   ]
+  },
+  {
+   "code": "MO",
+   "es": "Misuri",
+   "en": "Missouri",
+   "ams": "2932",
+   "title": "Missouri Daily Grain Bids",
+   "date": "2026-12-28",
+   "month": "H",
+   "regions": [
+    [
+     "Noroeste",
+     "Northwest",
+     3.925,
+     4.475,
+     -45,
+     10,
+     4.2
+    ],
+    [
+     "Centro norte",
+     "North Central",
+     4.025,
+     4.025,
+     -35,
+     -35,
+     4.025
+    ],
+    [
+     "Suroeste",
+     "Southwest",
+     4.375,
+     4.425,
+     0,
+     5,
+     4.4
+    ],
+    [
+     "Centro",
+     "Central",
+     4.075,
+     4.125,
+     -30,
+     -25,
+     4.1083
+    ],
+    [
+     "Centro oeste",
+     "West Central",
+     4.125,
+     4.375,
+     -25,
+     0,
+     4.25
+    ]
+   ]
+  },
+  {
+   "code": "IL",
+   "es": "Illinois",
+   "en": "Illinois",
+   "ams": "3192",
+   "title": "Illinois Grain Bids",
+   "date": "2026-12-28",
+   "month": "H",
+   "avg": [
+    "Promedio del centro",
+    "Central average",
+    4.16
+   ],
+   "regions": [
+    [
+     "Norte",
+     "North",
+     3.945,
+     4.255,
+     -43,
+     -12,
+     4.1021
+    ],
+    [
+     "Centro norte",
+     "North Central",
+     4.025,
+     4.275,
+     -35,
+     -10,
+     4.1325
+    ],
+    [
+     "Oeste",
+     "West",
+     3.975,
+     4.245,
+     -40,
+     -13,
+     4.0783
+    ],
+    [
+     "Centro sur",
+     "South Central",
+     4.075,
+     4.275,
+     -30,
+     -10,
+     4.1829
+    ],
+    [
+     "Suroeste",
+     "Southwest",
+     3.975,
+     4.245,
+     -40,
+     -13,
+     4.1425
+    ],
+    [
+     "Wabash",
+     "Wabash",
+     4.205,
+     4.315,
+     -17,
+     -6,
+     4.26
+    ],
+    [
+     "Little Egypt (sur)",
+     "Little Egypt (south)",
+     3.975,
+     4.545,
+     -40,
+     17,
+     4.1775
+    ]
+   ]
+  },
+  {
+   "code": "IN",
+   "es": "Indiana",
+   "en": "Indiana",
+   "ams": "3463",
+   "title": "Indiana Grain Bids",
+   "date": "2026-12-28",
+   "month": "H",
+   "regions": [
+    [
+     "Noroeste",
+     "Northwest",
+     4.275,
+     4.575,
+     -10,
+     20,
+     4.375
+    ],
+    [
+     "Norte",
+     "North",
+     4.325,
+     4.455,
+     -5,
+     8,
+     4.395
+    ],
+    [
+     "Noreste",
+     "Northeast",
+     4.465,
+     4.465,
+     9,
+     9,
+     4.465
+    ],
+    [
+     "Oeste",
+     "West",
+     4.285,
+     4.525,
+     -9,
+     15,
+     4.3564
+    ],
+    [
+     "Centro",
+     "Central",
+     4.085,
+     4.525,
+     -29,
+     15,
+     4.3279
+    ],
+    [
+     "Este",
+     "East",
+     4.345,
+     4.495,
+     -3,
+     12,
+     4.429
+    ],
+    [
+     "Suroeste",
+     "Southwest",
+     4.325,
+     4.325,
+     -5,
+     -5,
+     4.325
+    ]
+   ]
+  },
+  {
+   "code": "OH",
+   "es": "Ohio",
+   "en": "Ohio",
+   "ams": "2851",
+   "title": "Ohio Daily Grain Bids",
+   "date": "2026-12-28",
+   "month": "H",
+   "regions": [
+    [
+     "Este",
+     "East",
+     3.925,
+     4.125,
+     -45,
+     -25,
+     4.025
+    ]
+   ]
+  },
+  {
+   "code": "MI",
+   "es": "Míchigan",
+   "en": "Michigan",
+   "regions": []
+  },
+  {
+   "code": "WI",
+   "es": "Wisconsin",
+   "en": "Wisconsin",
+   "regions": []
+  }
+ ]
+}

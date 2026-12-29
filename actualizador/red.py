@@ -36,15 +36,21 @@ class ErrorDeRed(Exception):
 
 
 class _SoloHttps(urllib.request.HTTPRedirectHandler):
-    """Sigue las redirecciones de un sitio solo si la dirección nueva también es https.
+    """Sigue las redirecciones de un sitio siempre por https.
 
-    Qué hace: corta el pedido si el sitio manda a una dirección http, ftp u otra.
+    Qué hace: si el sitio manda a una dirección http, pide esa misma dirección con https; si manda a
+    otra cosa (ftp...), corta el pedido.
     Para qué: por http cualquiera en el camino puede cambiar lo que llega (por ejemplo, los precios).
+    El USDA hace justo eso: su dirección https redirige a la misma en http.
     Cómo: urllib llama a redirect_request antes de seguir cada redirección.
     """
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not newurl.lower().startswith("https://"):
+        partes = urllib.parse.urlsplit(newurl)
+        if partes.scheme == "http":
+            sitio = partes.netloc[:-3] if partes.netloc.endswith(":80") else partes.netloc
+            newurl = urllib.parse.urlunsplit(("https", sitio) + tuple(partes)[2:])
+        elif partes.scheme != "https":
             raise urllib.error.URLError(f"el sitio redirige a una dirección sin https: {newurl[:200]}")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 

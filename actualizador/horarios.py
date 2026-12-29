@@ -51,18 +51,47 @@ _DIA = r"(sun|mon|tue|wed|thu|fri|sat)(?:day|s|sday|nesday|r|rs|rsday|urday)?\b\
 _RANGO_DIAS = re.compile(_DIA + r"\s*(?:-|–|—|through|thru|to)\s*" + _DIA, re.I)
 _UN_DIA = re.compile(r"\b" + _DIA, re.I)
 _HORA = re.compile(r"(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\b\.?|\b(noon|midnight)\b", re.I)
+_SOLO_DIA = re.compile(_DIA + r"\s*:?", re.I)          # un renglón que es solo el nombre de un día
 _TITULO = re.compile(r"[A-Za-z /&]*\bhours\b:?", re.I)  # una línea que es solo un título "... Hours"
 MAX_LINEAS = 12  # cuántas líneas leer después de la marca como máximo
 
 
+def _sin_bloques(pagina):
+    """Quita los bloques <script>, <style> y <noscript> completos (lo que no se ve en la página).
+
+    Hace lo mismo que la expresión <(script|style|noscript)\\b.*?</\\1>, pero recuerda qué etiquetas ya
+    no tienen cierre: con miles de "<script" sin cerrar, la expresión sola recorrería la página entera
+    una vez por cada uno y podría tardar horas.
+    """
+    partes, hasta, sin_cierre = [], 0, set()
+    for m in re.finditer(r"(?i)<(script|style|noscript)\b", pagina):
+        etiqueta = m.group(1).lower()
+        if m.start() < hasta or etiqueta in sin_cierre:
+            continue
+        cierre = re.compile(f"</{etiqueta}>", re.I).search(pagina, m.end())
+        if not cierre:
+            sin_cierre.add(etiqueta)
+            continue
+        partes += [pagina[hasta:m.start()], " "]
+        hasta = cierre.end()
+    partes.append(pagina[hasta:])
+    return "".join(partes)
+
+
+def _cambiar_etiquetas(patron, nuevo, texto):
+    """re.sub de etiquetas solo hasta el último ">": después de él no puede haber ninguna completa.
+
+    Así un texto con miles de "<" sin cerrar se recorre una sola vez.
+    """
+    corte = texto.rfind(">") + 1
+    return re.sub(patron, nuevo, texto[:corte]) + texto[corte:]
+
+
 def a_lineas(pagina):
     """Convierte el HTML de una página en una lista de líneas de texto limpio (sin etiquetas ni scripts)."""
-    # Las tres expresiones leen la página una sola vez aunque venga mal hecha a propósito:
-    # "|\Z" hace que un <script> sin cerrar se descarte hasta el final, y "[^<>]" que una etiqueta
-    # sin ">" no se busque por todo lo que sigue. Sin eso, una página rota puede tardar horas.
-    s = re.sub(r"(?is)<(script|style|noscript)\b.*?(?:</\1>|\Z)", " ", pagina)
-    s = re.sub(r"(?i)<br\s*/?>|</?(p|div|li|ul|ol|h[1-6]|tr|td|th|section|article|dt|dd|header|footer|nav)\b[^<>]*>", "\n", s)
-    s = re.sub(r"<[^<>]+>", " ", s)
+    s = _sin_bloques(pagina)
+    s = _cambiar_etiquetas(r"(?i)<br\s*/?>|</?(p|div|li|ul|ol|h[1-6]|tr|td|th|section|article|dt|dd|header|footer|nav)\b[^>]*>", "\n", s)
+    s = _cambiar_etiquetas(r"<[^>]+>", " ", s)
     s = html.unescape(s).replace("\xa0", " ")
     return [re.sub(r"\s+", " ", x).strip() for x in s.split("\n") if x.strip()]
 
@@ -118,6 +147,20 @@ def leer_linea(linea, notas):
     return dias, [abre, cierra]
 
 
+def unir_dia_y_hora(lineas):
+    """Junta "Monday" con el renglón siguiente cuando ese trae las horas o "Closed".
+
+    Algunas páginas (Cargill Albion) ponen el día y sus horas en párrafos separados.
+    """
+    out = []
+    for linea in lineas:
+        if out and _SOLO_DIA.fullmatch(out[-1]) and (_HORA.search(linea) or re.fullmatch(r"closed\.?", linea, re.I)) and not dias_de(linea):
+            out[-1] += " " + linea
+        else:
+            out.append(linea)
+    return out
+
+
 def secciones(lineas, marca):
     """Devuelve, una por una, las secciones que empiezan en una línea que coincide con `marca`.
 
@@ -125,6 +168,7 @@ def secciones(lineas, marca):
     Puede haber varias (por ejemplo, un menú que también dice "Hours"): se prueban en orden.
     """
     patron = re.compile(marca, re.I)
+    lineas = unir_dia_y_hora(lineas)
     for i, linea in enumerate(lineas):
         if patron.fullmatch(linea):
             seccion = []

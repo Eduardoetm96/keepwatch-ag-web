@@ -7,7 +7,9 @@ import unittest
 
 from actualizador import horarios
 
-DATOS = json.loads((pathlib.Path(__file__).parent.parent / "data" / "horarios.json").read_text(encoding="utf-8"))
+# Copia fija de data/horarios.json del 28 de diciembre. No se usa el archivo de data/ porque el actualizador
+# lo cambia solo, y las pruebas empezarían a fallar (y con ellas, la actualización entera).
+DATOS = json.loads((pathlib.Path(__file__).parent / "muestras" / "horarios_base.json").read_text(encoding="utf-8"))
 
 # Textos como se leían el 28 de diciembre de 2026 en cada página.
 PAGINAS = {
@@ -39,6 +41,15 @@ class Lineas(unittest.TestCase):
         self.assertEqual(horarios.leer_linea("Tues & Sat 9am-noon", []), ([2, 6], [540, 720]))
         self.assertEqual(horarios.leer_linea("Sunday Closed", []), ([0], None))
         self.assertIsNone(horarios.leer_linea("Monthly meeting at 7pm", []))
+
+    def test_dia_y_horas_en_parrafos_separados(self):
+        """Así venía la página de Cargill Albion el 29 de diciembre de 2026."""
+        pagina = "<h6>Operational Hours YELLOW CORN</h6>" + "".join(
+            f"<div><p>{d}</p><p>{h}</p></div>" for d, h in [
+                ("Monday", "8:00am-4:30pm"), ("Tuesday", "8:00am-4:30pm"), ("Wednesday", "8:00am-4:30pm"),
+                ("Thursday", "8:00am-4:30am"), ("Friday", "Closed"), ("Saturday", "Closed"), ("Sunday", "Closed")])
+        semana = horarios.leer_horario(horarios.a_lineas(pagina), horarios.FUENTES["car-alb"]["marca"], [])
+        self.assertEqual(semana, {1: [480, 990], 2: [480, 990], 3: [480, 990], 4: [480, 990], 5: None, 6: None, 0: None})
 
     def test_error_am_pm_se_corrige_y_se_anota(self):
         notas = []
