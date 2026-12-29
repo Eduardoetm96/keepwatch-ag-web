@@ -104,5 +104,34 @@
     "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/38.8400,-97.6110"
    }
   }
+ },
+ "horarios": {
+  "desde": "2026-12-29T11:10:46-06:00",
+  "detalle": {
+   "fc-col": {
+    "ok": true,
+    "mensaje": "leído"
+   },
+   "fc-sch": {
+    "ok": true,
+    "mensaje": "leído"
+   },
+   "car-alb": {
+    "ok": false,
+    "mensaje": "la sección del horario no trae ningún día abierto que se entienda"
+   },
+   "car-bla": {
+    "ok": true,
+    "mensaje": "leído"
+   },
+   "gp-cc": {
+    "ok": true,
+    "mensaje": "leído"
+   },
+   "gp-wr": {
+    "ok": true,
+    "mensaje": "leído"
+   }
+  }
  }
 }
