@@ -45,63 +45,63 @@
   }
  },
  "clima": {
-  "desde": "2026-12-28T20:57:12-06:00",
+  "desde": "2026-12-29T13:31:44-06:00",
   "detalle": {
    "columbus": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/41.4300,-97.3680"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "norfolk": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/42.0290,-97.4170"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "fremont": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/41.4330,-96.4980"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "lincoln": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/40.8140,-96.7030"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "york": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/40.8680,-97.5920"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "grandisland": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/40.9260,-98.3420"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "kearney": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/40.7000,-99.0810"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "northplatte": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/41.1240,-100.7650"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "beatrice": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/40.2680,-96.7470"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "siouxcity": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/42.4960,-96.4000"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "councilbluffs": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/41.2620,-95.8610"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "desmoines": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/41.5870,-93.6250"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "siouxfalls": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/43.5450,-96.7310"
+    "ok": true,
+    "mensaje": "4 días"
    },
    "salina": {
-    "ok": false,
-    "mensaje": "el robots.txt del sitio no permite leer https://api.weather.gov/points/38.8400,-97.6110"
+    "ok": true,
+    "mensaje": "4 días"
    }
   }
  },
