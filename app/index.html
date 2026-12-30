@@ -145,33 +145,33 @@ input[type=date]{width:100%;min-height:48px;border:1px solid var(--line);border-
    home: region preselected. avg: [Spanish, English, $], only an average the report itself states.
    A state with regions: [] shows a "no report" notice. The first state is the default. */
 /*DATOS:STATES:INICIO*/const STATES = [
-  {"code":"NE","es":"Nebraska","en":"Nebraska","ams":"3225","title":"Nebraska Daily Elevator Grain Bids","date":"2026-12-29","month":"H","home":"East","regions":[
-    ["Noroeste","Northwest",4.3275,4.7075,-13,25,4.5588],
-    ["Suroeste","Southwest",4.1575,4.5075,-30,5,4.3575],
-    ["Centro","Central",4.0375,4.2975,-42,-16,4.1815],
-    ["Noreste","Northeast",4.2575,4.2675,-20,-19,4.2625],
-    ["Sur","South",4.1075,4.1975,-35,-26,4.1542],
-    ["Este","East",4.0075,4.1775,-45,-28,4.1025],
-    ["Sureste","Southeast",4.0375,4.1175,-42,-34,4.0955]]},
-  {"code":"IA","es":"Iowa","en":"Iowa","ams":"2850","title":"Iowa Daily Cash Grain Bids","date":"2026-12-29","month":"H","avg":["Promedio del estado","State average",4.17],"regions":[
-    ["Noroeste","Northwest",4.1575,4.3275,-30,-13,4.2304],
-    ["Centro norte","North Central",4.0075,4.2375,-45,-22,4.1465],
-    ["Noreste","Northeast",3.9975,4.2375,-46,-22,4.1175],
-    ["Suroeste","Southwest",4.1075,4.3075,-35,-15,4.2118],
-    ["Centro sur","South Central",4.1275,4.3075,-33,-15,4.2018],
-    ["Sureste","Southeast",4.0075,4.3575,-45,-10,4.1225]]},
-  {"code":"SD","es":"Dakota del Sur","en":"South Dakota","ams":"3186","title":"South Dakota Daily Grain Bids","date":"2026-12-29","month":"H","regions":[
-    ["Centro norte","North Central",3.6575,3.7575,-80,-70,3.7175],
-    ["Noreste","Northeast",3.5375,3.8075,-92,-65,3.6808],
-    ["Sureste","Southeast",3.8575,4.1375,-60,-32,3.9783],
-    ["Centro","Central",3.6075,3.7575,-85,-70,3.7075],
-    ["Centro este","East Central",3.5575,4.0375,-90,-42,3.8104]]},
-  {"code":"ND","es":"Dakota del Norte","en":"North Dakota","ams":"3878","title":"North Dakota Daily Grain Bids","date":"2026-12-29","month":"H","regions":[
-    ["Noroeste","Northwest",3.8075,3.8075,-65,-65,3.8075],
-    ["Centro norte","North Central",3.6575,3.8575,-80,-60,3.7742],
-    ["Noreste","Northeast",3.8575,3.8575,-60,-60,3.8575],
-    ["Centro","Central",3.7575,3.9075,-70,-55,3.8242],
-    ["Centro este","East Central",3.8075,3.9075,-65,-55,3.8686]]},
+  {"code":"NE","es":"Nebraska","en":"Nebraska","ams":"3225","title":"Nebraska Daily Elevator Grain Bids","date":"2026-12-30","month":"H","home":"East","regions":[
+    ["Noroeste","Northwest",4.31,4.69,-13,25,4.5413],
+    ["Suroeste","Southwest",4.14,4.49,-30,5,4.34],
+    ["Centro","Central",4.03,4.28,-41,-16,4.166],
+    ["Noreste","Northeast",4.24,4.25,-20,-19,4.245],
+    ["Sur","South",4.09,4.18,-35,-26,4.1367],
+    ["Este","East",3.99,4.16,-45,-28,4.085],
+    ["Sureste","Southeast",4.02,4.1,-42,-34,4.078]]},
+  {"code":"IA","es":"Iowa","en":"Iowa","ams":"2850","title":"Iowa Daily Cash Grain Bids","date":"2026-12-30","month":"H","avg":["Promedio del estado","State average",4.15],"regions":[
+    ["Noroeste","Northwest",4.14,4.31,-30,-13,4.2129],
+    ["Centro norte","North Central",4.07,4.22,-37,-22,4.139],
+    ["Noreste","Northeast",3.98,4.22,-46,-22,4.1],
+    ["Suroeste","Southwest",4.09,4.29,-35,-15,4.1943],
+    ["Centro sur","South Central",4.11,4.29,-33,-15,4.1843],
+    ["Sureste","Southeast",3.94,4.34,-50,-10,4.0967]]},
+  {"code":"SD","es":"Dakota del Sur","en":"South Dakota","ams":"3186","title":"South Dakota Daily Grain Bids","date":"2026-12-30","month":"H","regions":[
+    ["Centro norte","North Central",3.64,3.74,-80,-70,3.7],
+    ["Noreste","Northeast",3.57,3.79,-87,-65,3.6744],
+    ["Sureste","Southeast",3.84,4.12,-60,-32,3.9723],
+    ["Centro","Central",3.59,3.74,-85,-70,3.69],
+    ["Centro este","East Central",3.54,4.04,-90,-40,3.8029]]},
+  {"code":"ND","es":"Dakota del Norte","en":"North Dakota","ams":"3878","title":"North Dakota Daily Grain Bids","date":"2026-12-30","month":"H","regions":[
+    ["Noroeste","Northwest",3.79,3.79,-65,-65,3.79],
+    ["Centro norte","North Central",3.79,3.84,-65,-60,3.8067],
+    ["Noreste","Northeast",3.84,3.84,-60,-60,3.84],
+    ["Centro","Central",3.74,3.89,-70,-55,3.8067],
+    ["Centro este","East Central",3.84,3.89,-60,-55,3.8622]]},
   {"code":"MN","es":"Minnesota (sur)","en":"Minnesota (south)","ams":"3049","title":"Southern Minnesota Daily Grain Bids","date":"2026-12-30","month":"H","regions":[
     ["Sur","South",3.89,4.16,-55,-28,4.065]]},
   {"code":"KS","es":"Kansas","en":"Kansas","ams":"2886","title":"Kansas Daily Grain Bids","date":"2026-12-30","month":"H","regions":[
@@ -180,12 +180,12 @@ input[type=date]{width:100%;min-height:48px;border:1px solid var(--line);border-
     ["Sur","South",4.54,4.54,10,10,4.54],
     ["Oeste","West",4.14,4.49,-30,5,4.3525],
     ["Centro","Central",4.14,4.14,-30,-30,4.14]]},
-  {"code":"MO","es":"Misuri","en":"Missouri","ams":"2932","title":"Missouri Daily Grain Bids","date":"2026-12-29","month":"H","regions":[
-    ["Noroeste","Northwest",4.0075,4.5575,-45,10,4.2825],
-    ["Centro norte","North Central",4.1075,4.1075,-35,-35,4.1075],
-    ["Suroeste","Southwest",4.4575,4.5075,0,5,4.4825],
-    ["Centro","Central",4.1575,4.2075,-30,-25,4.1908],
-    ["Centro oeste","West Central",4.2075,4.4575,-25,0,4.3325]]},
+  {"code":"MO","es":"Misuri","en":"Missouri","ams":"2932","title":"Missouri Daily Grain Bids","date":"2026-12-30","month":"H","regions":[
+    ["Noroeste","Northwest",3.99,4.54,-45,10,4.265],
+    ["Centro norte","North Central",4.09,4.09,-35,-35,4.09],
+    ["Suroeste","Southwest",4.44,4.49,0,5,4.465],
+    ["Centro","Central",4.14,4.19,-30,-25,4.1733],
+    ["Centro oeste","West Central",4.19,4.44,-25,0,4.315]]},
   {"code":"IL","es":"Illinois","en":"Illinois","ams":"3192","title":"Illinois Grain Bids","date":"2026-12-30","month":"H","avg":["Promedio del centro","Central average",4.23],"regions":[
     ["Norte","North",4.06,4.32,-38,-12,4.1786],
     ["Centro norte","North Central",4.09,4.34,-35,-10,4.2013],
