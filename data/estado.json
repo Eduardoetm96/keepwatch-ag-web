@@ -1,6 +1,6 @@
 {
  "precios": {
-  "desde": "2026-12-30T15:52:14-06:00",
+  "desde": "2026-12-30T16:51:20-06:00",
   "detalle": {
    "NE": {
     "ok": true,
@@ -36,11 +36,11 @@
    },
    "IN": {
     "ok": true,
-    "mensaje": "reporte del 2026-12-30, 7 regiones"
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-30)"
    },
    "OH": {
     "ok": true,
-    "mensaje": "reporte del 2026-12-30, 1 regiones"
+    "mensaje": "sin reporte nuevo (el último es del 2026-12-30)"
    }
   }
  },
