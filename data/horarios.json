@@ -80,7 +80,7 @@
     ],
     null
    ],
-   "checked": "2026-12-29",
+   "checked": "2026-12-30",
    "src": "frontiercooperative.com",
    "url": "https://www.frontiercooperative.com/locations/columbus-elevator-cpm-feedmill",
    "at": [
@@ -121,7 +121,7 @@
     ],
     null
    ],
-   "checked": "2026-12-29",
+   "checked": "2026-12-30",
    "src": "frontiercooperative.com",
    "url": "https://www.frontiercooperative.com/locations/schuyler-elevator",
    "at": [
@@ -266,7 +266,7 @@
     null,
     null
    ],
-   "checked": "2026-12-29",
+   "checked": "2026-12-30",
    "src": "cargillag.com",
    "url": "https://www.cargillag.com/locations/albion-cah",
    "at": [
@@ -283,16 +283,27 @@
    "tel": "800-228-7038",
    "kind": "rec",
    "dates": {
+    "2026-12-28": [
+     420,
+     1020
+    ],
     "2026-12-29": [
-     360,
-     1080
+     420,
+     1020
     ],
     "2026-12-30": [
      420,
      1080
-    ]
+    ],
+    "2026-12-31": [
+     420,
+     960
+    ],
+    "2027-01-01": null,
+    "2027-01-02": null,
+    "2027-01-03": null
    },
-   "checked": "2026-12-29",
+   "checked": "2026-12-30",
    "src": "cargillag.com",
    "url": "https://www.cargillag.com/locations/blair-ssna",
    "at": [
@@ -333,7 +344,7 @@
     ],
     null
    ],
-   "checked": "2026-12-29",
+   "checked": "2026-12-30",
    "src": "gpreinc.com",
    "url": "https://gpreinc.com/location/central-city/",
    "at": [
@@ -374,7 +385,7 @@
     ],
     null
    ],
-   "checked": "2026-12-29",
+   "checked": "2026-12-30",
    "src": "gpreinc.com",
    "url": "https://gpreinc.com/location/wood-river/",
    "at": [
