@@ -81,67 +81,67 @@
    "en": "Iowa",
    "ams": "2850",
    "title": "Iowa Daily Cash Grain Bids",
-   "date": "2026-12-30",
+   "date": "2026-12-31",
    "month": "H",
    "avg": [
     "Promedio del estado",
     "State average",
-    4.15
+    4.13
    ],
    "regions": [
     [
      "Noroeste",
      "Northwest",
-     4.14,
-     4.31,
+     4.12,
+     4.29,
      -30,
      -13,
-     4.2129
+     4.1929
     ],
     [
      "Centro norte",
      "North Central",
-     4.07,
-     4.22,
+     4.05,
+     4.2,
      -37,
      -22,
-     4.139
+     4.119
     ],
     [
      "Noreste",
      "Northeast",
-     3.98,
-     4.22,
-     -46,
+     3.95,
+     4.2,
+     -47,
      -22,
-     4.1
+     4.0744
     ],
     [
      "Suroeste",
      "Southwest",
-     4.09,
-     4.29,
+     4.07,
+     4.27,
      -35,
      -15,
-     4.1943
+     4.1771
     ],
     [
      "Centro sur",
      "South Central",
-     4.11,
-     4.29,
+     4.09,
+     4.35,
      -33,
-     -15,
-     4.1843
+     -7,
+     4.1829
     ],
     [
      "Sureste",
      "Southeast",
-     3.94,
-     4.34,
+     3.92,
+     4.32,
      -50,
      -10,
-     4.0967
+     4.0733
     ]
    ]
   },
